@@ -24,6 +24,7 @@ import { cn, errorMessage } from '@/lib/utils';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   ageBandTone,
+  getDesignMetal,
   resolveDesignMediaUrls,
   type AgeBands,
   type DesignViewRow,
@@ -153,15 +154,16 @@ export function LookbookView({
               </Badge>
             </div>
 
-            <h2 className="text-3xl">{current.title || current.sku}</h2>
-            <p className="font-mono text-sm text-ink-soft">SKU · {current.sku}</p>
+            <h2 className="text-2xl font-bold">{current.sku}</h2>
 
-            <p className="tabular font-serif text-4xl font-semibold text-teal-700">
+            <p className="tabular text-3xl font-bold text-teal-800">
               {formatINR(current.mrp)}
             </p>
 
             <p className="text-sm text-ink-soft">
-              {current.category_name} · <strong className="text-teal-800">{current.outlet_name}</strong>
+              {current.category_name}
+              {getDesignMetal(current) ? ` · ${getDesignMetal(current)}` : ''} ·{' '}
+              <strong className="text-teal-800">{current.outlet_name}</strong>
             </p>
 
             <StatusBadges design={current} />
@@ -408,10 +410,12 @@ export function CustomerShowcaseModal({
         </Button>
 
         <div className="text-center">
-          <p className="label-caps text-teal-600">{current.category_name}</p>
-          {current.title && <p className="font-serif text-xl text-teal-800">{current.title}</p>}
+          <p className="label-caps text-teal-600">
+            {current.category_name}
+            {getDesignMetal(current) ? ` · ${getDesignMetal(current)}` : ''}
+          </p>
           {showMrp && (
-            <p className="tabular mt-0.5 font-serif text-2xl font-semibold text-teal-700 sm:text-3xl">
+            <p className="tabular mt-0.5 text-2xl font-bold text-teal-800 sm:text-3xl">
               {formatINR(current.mrp)}
             </p>
           )}
@@ -526,10 +530,10 @@ export function SlideshowModal({
 
       <div className="py-5 text-center">
         <p className="label-caps text-teal-600">{current.category_name}</p>
-        <p className="tabular mt-1 font-serif text-3xl font-semibold text-teal-700">
+        <p className="tabular mt-1 text-2xl font-bold text-teal-800">
           {formatINR(current.mrp)}
         </p>
-        <p className="mt-1 font-mono text-xs text-ink-soft">
+        <p className="tabular mt-1 text-xs text-ink-soft">
           {current.sku} · {safeIdx + 1} / {designs.length}
         </p>
       </div>
@@ -559,7 +563,7 @@ export function CompareView({
   if (items.length < 2) {
     return (
       <div className="card p-8 text-center">
-        <p className="font-serif text-2xl text-teal-700">Select at least 2 designs to compare</p>
+        <p className="text-xl font-semibold text-teal-800">Select at least 2 designs to compare</p>
         <p className="mt-1 text-sm text-ink-soft">
           Tap the heart icon on 2 to 4 pieces in the grid to compare them side by side with synced zoom.
         </p>
@@ -627,12 +631,13 @@ export function CompareView({
                 </button>
               </div>
               <div className="space-y-1 border-t border-line p-3.5">
-                <Link to={`/designs/${d.id}`} className="font-mono text-xs font-semibold text-teal-800 hover:underline">
+                <Link to={`/designs/${d.id}`} className="text-xs font-semibold text-teal-800 hover:underline">
                   {d.sku}
                 </Link>
-                <p className="tabular font-serif text-xl font-semibold text-teal-700">{formatINR(d.mrp)}</p>
+                <p className="tabular text-lg font-bold text-teal-800">{formatINR(d.mrp)}</p>
                 <p className="text-xs text-ink-soft">
-                  {d.category_name} · {d.outlet_name}
+                  {d.category_name}
+                  {getDesignMetal(d) ? ` · ${getDesignMetal(d)}` : ''} · {d.outlet_name}
                 </p>
               </div>
             </div>

@@ -105,8 +105,8 @@ export function AppShell() {
             <>
               <Logo variant="mark" className="h-9 w-auto" />
               <span className="leading-none">
-                <span className="block font-serif text-xl font-semibold text-teal-700">Design Book</span>
-                <span className="label-caps mt-1 block text-[0.6rem] text-teal-600">SWA Diamonds</span>
+                <span className="block text-lg font-bold tracking-tight text-teal-800">Design Book</span>
+                <span className="mt-0.5 block text-[11px] font-medium text-teal-600">SWA Diamonds</span>
               </span>
             </>
           ) : (

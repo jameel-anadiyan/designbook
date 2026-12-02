@@ -127,7 +127,7 @@ export function UsersPage() {
               <s.icon className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="tabular font-serif text-2xl font-semibold leading-none text-teal-700">{usersQ.isLoading ? '–' : s.v}</p>
+              <p className="tabular text-2xl font-bold leading-none text-teal-800">{usersQ.isLoading ? '–' : s.v}</p>
               <p className="mt-1 truncate text-xs text-ink-soft">{s.label}</p>
             </div>
           </div>
@@ -137,7 +137,7 @@ export function UsersPage() {
       <div className="sticky top-14 z-20 -mx-4 mb-4 flex flex-col gap-2 border-b border-line/60 bg-white/90 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:border-0 sm:bg-transparent sm:p-0">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-teal-500" />
-          <Input id="users-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, username, phone, outlet…" className="pl-10" />
+          <Input id="users-search" aria-label="Search users" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
         </div>
         <div className="flex gap-1 rounded-xl bg-teal-50 p-1" role="tablist" aria-label="Filter by role">
           {(['all', 'shop_user', 'head_office', 'super_admin'] as const).map((r) => (
@@ -518,7 +518,7 @@ function TempPasscodeDialog({
           <p className="label-caps mt-5">Temporary passcode</p>
           <div className="mt-2 flex justify-center gap-1.5" aria-label={`Passcode ${value.code.split('').join(' ')}`}>
             {value.code.split('').map((d, i) => (
-              <span key={i} className="tabular grid h-14 w-11 place-items-center rounded-xl border border-teal-200 bg-white font-serif text-3xl font-semibold text-teal-700 shadow-soft">
+              <span key={i} className="tabular grid h-14 w-11 place-items-center rounded-xl border border-teal-200 bg-white text-2xl font-bold text-teal-800 shadow-soft">
                 {d}
               </span>
             ))}

@@ -39,7 +39,7 @@ export function Dialog({
           <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-teal-100 sm:hidden" aria-hidden />
           <div className="flex items-start justify-between gap-4 px-5 pb-2 pt-4 sm:px-6 sm:pt-5">
             <div className="min-w-0">
-              <D.Title className="font-serif text-2xl font-semibold leading-tight text-teal-700">{title}</D.Title>
+              <D.Title className="text-xl font-semibold leading-tight text-teal-800">{title}</D.Title>
               {description ? (
                 <D.Description className="mt-1 text-sm text-ink-soft">{description}</D.Description>
               ) : (
@@ -96,7 +96,7 @@ export function Sheet({
         >
           <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-teal-100 sm:hidden" aria-hidden />
           <div className="flex items-center justify-between px-5 py-4">
-            <D.Title className="font-serif text-2xl font-semibold text-teal-700">{title}</D.Title>
+            <D.Title className="text-xl font-semibold text-teal-800">{title}</D.Title>
             <D.Description className="sr-only">{typeof title === 'string' ? title : 'Panel'}</D.Description>
             <D.Close className="grid size-10 place-items-center rounded-full text-ink-soft hover:bg-teal-50" aria-label="Close">
               <X className="size-5" />

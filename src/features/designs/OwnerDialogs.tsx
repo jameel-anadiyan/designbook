@@ -14,6 +14,7 @@ import {
   ReceiptIndianRupee,
   RotateCcw,
   Save,
+  Trash2,
 } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -28,9 +29,12 @@ import { formatINR } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { cn, errorMessage } from '@/lib/utils';
 import {
+  getDesignMetal,
   invalidateDesignQueries,
+  METAL_TYPES,
   uploadSupportingDocument,
   type DesignViewRow,
+  type MetalType,
 } from './queries';
 
 const MONEY_RE = /^\d+(\.\d{1,2})?$/;
@@ -64,9 +68,9 @@ export function EditDesignDialog({
   const [sku, setSku] = useState('');
   const [barcode, setBarcode] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [metalType, setMetalType] = useState<MetalType>('18K Yellow');
   const [mrp, setMrp] = useState('');
   const [confirmMrp, setConfirmMrp] = useState('');
-  const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -78,9 +82,14 @@ export function EditDesignDialog({
     setSku(d.sku ?? '');
     setBarcode(d.barcode ?? '');
     setCategoryId(d.category_id ?? '');
+    const existingMetal = getDesignMetal(d);
+    setMetalType(
+      existingMetal && (METAL_TYPES as readonly string[]).includes(existingMetal)
+        ? (existingMetal as MetalType)
+        : '18K Yellow',
+    );
     setMrp(d.mrp !== null && d.mrp !== undefined ? String(d.mrp) : '');
     setConfirmMrp('');
-    setTitle(d.title ?? '');
     setNotes(d.notes ?? '');
     setErr(null);
     setReplacedSlots({});
@@ -160,7 +169,8 @@ export function EditDesignDialog({
           barcode: normalizedBarcode,
           category_id: categoryId,
           mrp: Number(Number(mrp).toFixed(2)),
-          title: title.trim() || null,
+          metal_type: metalType,
+          title: metalType,
           notes: notes.trim() || null,
         },
       });
@@ -279,7 +289,7 @@ export function EditDesignDialog({
                     id={id}
                     value={sku}
                     onChange={(e) => setSku(e.target.value.toUpperCase())}
-                    className="font-mono"
+                    className="font-medium"
                   />
                 )}
               </Field>
@@ -354,7 +364,6 @@ export function EditDesignDialog({
                         onChange={(e) => setConfirmMrp(e.target.value)}
                         onPaste={(e) => e.preventDefault()}
                         onDrop={(e) => e.preventDefault()}
-                        placeholder="Re-enter new MRP"
                         className="tabular pl-9"
                       />
                     </div>
@@ -362,9 +371,34 @@ export function EditDesignDialog({
                 </Field>
               )}
 
-              <Field label="Title (optional)" className="sm:col-span-2">
-                {(id) => <Input id={id} value={title} onChange={(e) => setTitle(e.target.value)} />}
-              </Field>
+              <div className="sm:col-span-2">
+                <span className="label-caps mb-1.5 block">
+                  Metal type <span className="text-teal-600">*</span>
+                </span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Metal type">
+                  {METAL_TYPES.map((m) => {
+                    const active = metalType === m;
+                    return (
+                      <button
+                        key={m}
+                        id={`edit-metal-${m.replace(/\s+/g, '-').toLowerCase()}`}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setMetalType(m)}
+                        className={cn(
+                          'h-10 rounded-xl border px-2.5 text-xs font-medium transition',
+                          active
+                            ? 'border-teal-600 bg-teal-600 text-white shadow-soft'
+                            : 'border-line bg-white text-teal-800 hover:bg-teal-50',
+                        )}
+                      >
+                        {m}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <Field label="Notes (optional)" className="sm:col-span-2">
                 {(id) => (
@@ -497,7 +531,6 @@ export function MarkSoldDialog({
           {(id) => (
             <Input
               id={id}
-              placeholder="e.g. INV-2026-00482"
               value={invoiceNo}
               onChange={(e) => setInvoiceNo(e.target.value)}
             />
@@ -515,7 +548,6 @@ export function MarkSoldDialog({
               <Input
                 id={id}
                 inputMode="decimal"
-                placeholder={design.mrp ? String(design.mrp) : '0.00'}
                 value={saleAmount}
                 onChange={(e) => setSaleAmount(e.target.value)}
                 className="tabular pl-9"
@@ -744,13 +776,12 @@ export function PlaceHoldDialog({
         <Field
           label="Reason for hold"
           required
-          hint="Minimum 5 characters — e.g. customer advance booking, wedding trial date."
+          hint="Minimum 5 characters."
         >
           {(id) => (
             <Textarea
               id={id}
               rows={2}
-              placeholder="Customer name / booking reference / trial date…"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -861,7 +892,6 @@ export function ReleaseHoldDialog({
           {(id) => (
             <Input
               id={id}
-              placeholder="e.g. Customer chose another design"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -943,7 +973,6 @@ export function RequestTransferDialog({
             <Textarea
               id={id}
               rows={2}
-              placeholder="e.g. Customer appointment on Saturday…"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -1068,13 +1097,120 @@ export function VoteUnclearDialog({
             <Textarea
               id={id}
               rows={2}
-              placeholder="e.g. Front stone reflection hides setting details…"
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
           )}
         </Field>
 
+        {err && (
+          <p role="alert" className="rounded-xl bg-error-bg px-3.5 py-2.5 text-sm text-error">
+            {err}
+          </p>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+
+/* =====================================================================
+   8. SOFT DELETE DESIGN (ADMIN / HEAD OFFICE ONLY — REASON REQUIRED)
+   ===================================================================== */
+export function SoftDeleteDesignDialog({
+  design,
+  open,
+  onOpenChange,
+  onDeleted,
+}: {
+  design: (DesignViewRow & { id: string }) | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onDeleted?: () => void;
+}) {
+  const qc = useQueryClient();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (!design) return null;
+
+  const ready = reason.trim().length >= 5;
+
+  const submit = async () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const { error } = await supabase.rpc('soft_delete_design', {
+        p_id: design.id,
+        p_reason: reason.trim(),
+      });
+      if (error) throw new Error(error.message);
+      await Promise.all([
+        invalidateDesignQueries(qc, design.id),
+        qc.invalidateQueries({ queryKey: ['deleted-designs'] }),
+      ]);
+      toast.success(`${design.sku} deleted`, {
+        description: 'Moved to Deleted designs. Super Admin can restore it if needed.',
+      });
+      setReason('');
+      onOpenChange(false);
+      onDeleted?.();
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      id="soft-delete-design-dialog"
+      open={open}
+      onOpenChange={(next) => {
+        if (!busy) {
+          setErr(null);
+          onOpenChange(next);
+        }
+      }}
+      title={`Delete design · ${design.sku}`}
+      description="Removes this design from outlet catalogues. Super Admin can still view and restore it under Deleted designs."
+      footer={
+        <>
+          <Button
+            id="delete-design-cancel"
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            id="delete-design-confirm"
+            type="button"
+            variant="danger"
+            disabled={!ready}
+            loading={busy}
+            onClick={submit}
+          >
+            <Trash2 /> Delete design
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field label="Reason for deletion" required hint="Minimum 5 characters.">
+          {(id) => (
+            <Textarea
+              id={id}
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          )}
+        </Field>
         {err && (
           <p role="alert" className="rounded-xl bg-error-bg px-3.5 py-2.5 text-sm text-error">
             {err}

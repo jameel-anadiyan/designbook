@@ -63,7 +63,7 @@ export function CategoriesPage() {
       >
         <div className="relative flex-1">
           <Shapes className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-teal-500" />
-          <Input id="category-new" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New category, e.g. Nose pins" className="pl-10" />
+          <Input id="category-new" aria-label="New category" value={newName} onChange={(e) => setNewName(e.target.value)} className="pl-10" />
         </div>
         <Button id="category-add" type="submit" loading={busy} disabled={newName.trim().length < 2}>
           <Plus /> Add

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -19,6 +19,7 @@ import {
   PlayCircle,
   ReceiptIndianRupee,
   RotateCcw,
+  Trash2,
   X,
   ZoomIn,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import { supabase, type Enums } from '@/lib/supabase';
 import { cn, errorMessage } from '@/lib/utils';
 import {
   ageBandTone,
+  getDesignMetal,
   holdDaysLeft,
   invalidateDesignQueries,
   openSignedDocument,
@@ -47,6 +49,7 @@ import {
   PlaceHoldDialog,
   ReleaseHoldDialog,
   RequestTransferDialog,
+  SoftDeleteDesignDialog,
   UnmarkSoldDialog,
   VoteUnclearDialog,
 } from './OwnerDialogs';
@@ -151,6 +154,7 @@ function describeEvent(ev: DesignEventRow): { title: string; detail?: string } {
 
 export function DesignDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { profile } = useAuth();
   const qc = useQueryClient();
   const shortlist = useShortlist();
@@ -169,6 +173,7 @@ export function DesignDetailPage() {
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [voteOpen, setVoteOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [withdrawingVote, setWithdrawingVote] = useState(false);
 
   if (detailQ.isLoading) {
@@ -352,11 +357,13 @@ export function DesignDetailPage() {
           <div className="card space-y-4 p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="label-caps text-teal-600">{design.category_name}</p>
-                <h1 className="mt-1 text-3xl sm:text-4xl">{design.title || design.sku}</h1>
-                <p className="mt-1 font-mono text-sm text-ink-soft">
-                  SKU <strong className="text-teal-800">{design.sku}</strong> · Barcode{' '}
-                  <strong className="text-teal-800">{design.barcode}</strong>
+                <p className="label-caps text-teal-600">
+                  {design.category_name}
+                  {getDesignMetal(design) ? ` · ${getDesignMetal(design)}` : ''}
+                </p>
+                <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{design.sku}</h1>
+                <p className="tabular mt-1 text-sm text-ink-soft">
+                  Barcode <strong className="font-semibold text-teal-800">{design.barcode}</strong>
                 </p>
               </div>
               <Badge tone={ageBandTone(design.age_days, ageBandsQ.data)} className="tabular px-3 py-1 text-xs">
@@ -366,8 +373,8 @@ export function DesignDetailPage() {
 
             <div className="flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-4">
               <div>
-                <span className="label-caps block">Showroom MRP</span>
-                <p className="tabular font-serif text-4xl font-semibold text-teal-700">
+                <span className="label-caps block">MRP</span>
+                <p className="tabular mt-0.5 text-3xl font-bold text-teal-800">
                   {formatINR(design.mrp, true)}
                 </p>
               </div>
@@ -375,6 +382,14 @@ export function DesignDetailPage() {
             </div>
 
             <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="label-caps">Metal type</dt>
+                <dd className="mt-0.5 font-medium text-teal-800">{getDesignMetal(design) ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="label-caps">Category</dt>
+                <dd className="mt-0.5 font-medium text-teal-800">{design.category_name ?? '—'}</dd>
+              </div>
               <div>
                 <dt className="label-caps">Current outlet</dt>
                 <dd className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-teal-800">
@@ -398,7 +413,7 @@ export function DesignDetailPage() {
 
             {design.notes && (
               <div className="rounded-xl bg-teal-50/60 p-3.5 text-sm leading-relaxed text-teal-800">
-                <span className="label-caps mb-1 block">Specs / Notes</span>
+                <span className="label-caps mb-1 block">Notes</span>
                 {design.notes}
               </div>
             )}
@@ -496,6 +511,11 @@ export function DesignDetailPage() {
                 {design.status === 'sold' && (
                   <Button id="detail-unmark-sold-btn" type="button" variant="secondary" onClick={() => setUnsoldOpen(true)}>
                     <RotateCcw /> Unmark sold
+                  </Button>
+                )}
+                {isStaff && (
+                  <Button id="detail-delete-btn" type="button" variant="danger" onClick={() => setDeleteOpen(true)}>
+                    <Trash2 /> Delete design
                   </Button>
                 )}
               </div>
@@ -625,6 +645,12 @@ export function DesignDetailPage() {
       <ReleaseHoldDialog design={design} open={releaseOpen} onOpenChange={setReleaseOpen} />
       <RequestTransferDialog design={design} open={requestOpen} onOpenChange={setRequestOpen} />
       <VoteUnclearDialog design={design} open={voteOpen} onOpenChange={setVoteOpen} />
+      <SoftDeleteDesignDialog
+        design={design}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onDeleted={() => navigate('/designs', { replace: true })}
+      />
     </div>
   );
 }

@@ -47,6 +47,7 @@ import {
   PlaceHoldDialog,
   ReleaseHoldDialog,
   RequestTransferDialog,
+  SoftDeleteDesignDialog,
   UnmarkSoldDialog,
   VoteUnclearDialog,
 } from './OwnerDialogs';
@@ -97,6 +98,7 @@ export function DesignCatalogue({
   const [releasingHold, setReleasingHold] = useState<(DesignViewRow & { id: string }) | null>(null);
   const [requesting, setRequesting] = useState<(DesignViewRow & { id: string }) | null>(null);
   const [votingUnclear, setVotingUnclear] = useState<(DesignViewRow & { id: string }) | null>(null);
+  const [deleting, setDeleting] = useState<(DesignViewRow & { id: string }) | null>(null);
 
   const shortlist = useShortlist();
   const ageBandsQ = useAgeBands();
@@ -172,6 +174,7 @@ export function DesignCatalogue({
     onReleaseHold: setReleasingHold,
     onRequestTransfer: setRequesting,
     onVoteUnclear: setVotingUnclear,
+    onDelete: isStaff ? setDeleting : undefined,
   };
 
   // Group into 3 sections on All Designs when status === 'all'
@@ -224,6 +227,7 @@ export function DesignCatalogue({
         shortlisted={shortlist.has(d.id)}
         onToggleShortlist={shortlist.toggle}
         showOwnerActions={showManageOnTile}
+        canDelete={isStaff}
         canRequestFromOtherOutlet={canRequest}
         canVoteUnclear={canVote}
         actions={actionCallbacks}
@@ -432,7 +436,7 @@ export function DesignCatalogue({
             </div>
           ) : designsQ.isError ? (
             <div className="card p-8 text-center">
-              <p className="font-serif text-2xl text-teal-700">Could not load designs</p>
+              <p className="text-xl font-semibold text-teal-800">Could not load designs</p>
               <p className="mt-1 text-sm text-ink-soft">Check your connection and try again.</p>
               <Button id="retry-designs-btn" className="mt-4" onClick={() => void designsQ.refetch()}>
                 Retry
@@ -618,6 +622,11 @@ export function DesignCatalogue({
         design={votingUnclear}
         open={Boolean(votingUnclear)}
         onOpenChange={(o) => !o && setVotingUnclear(null)}
+      />
+      <SoftDeleteDesignDialog
+        design={deleting}
+        open={Boolean(deleting)}
+        onOpenChange={(o) => !o && setDeleting(null)}
       />
     </div>
   );

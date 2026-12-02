@@ -71,7 +71,7 @@ export function DashboardPage() {
             <path d="M50 5 85 35 50 95 15 35Z M15 35h70 M32 35l18-30 18 30 M32 35l18 60 18-60" />
           </svg>
           <p className="label-caps relative text-teal-100">Quick action</p>
-          <p className="relative mt-2 flex items-center gap-2 font-serif text-2xl font-semibold">
+          <p className="relative mt-2 flex items-center gap-2 text-xl font-semibold">
             {profile?.role === 'super_admin' ? <><Users className="size-6" /> Manage users</> : <><Upload className="size-6" /> Upload design</>}
           </p>
           <ArrowRight className="relative mt-3 size-5 transition group-hover:translate-x-1" />

@@ -8,6 +8,7 @@ import { useCategories, useOutlets } from '@/features/admin/queries';
 import { cn } from '@/lib/utils';
 import {
   DEFAULT_FILTERS,
+  METAL_TYPES,
   type DesignFilters,
   type SortBy,
   type StatusFilter,
@@ -77,7 +78,6 @@ export function FilterControls({
             id={`${idPrefix}-q`}
             value={filters.q}
             onChange={(e) => onChange({ ...filters, q: e.target.value })}
-            placeholder="SKU, barcode or title…"
             className="pl-9 pr-8"
           />
           {filters.q && (
@@ -132,6 +132,34 @@ export function FilterControls({
                 )}
               >
                 {s.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Metal type multi-select */}
+      <div>
+        <span className="label-caps mb-2 block">Metal type</span>
+        <div className="flex flex-wrap gap-1.5">
+          {METAL_TYPES.map((m) => {
+            const active = filters.metals.includes(m);
+            return (
+              <button
+                key={m}
+                id={`${idPrefix}-metal-${m.replace(/\s+/g, '-').toLowerCase()}`}
+                type="button"
+                onClick={() =>
+                  onChange({ ...filters, metals: toggleItem(filters.metals, m) })
+                }
+                className={cn(
+                  'h-8 rounded-full border px-3 text-xs font-medium transition',
+                  active
+                    ? 'border-teal-600 bg-teal-100 text-teal-800'
+                    : 'border-line bg-white text-ink-soft hover:bg-teal-50 hover:text-teal-800',
+                )}
+              >
+                {m}
               </button>
             );
           })}
@@ -202,22 +230,30 @@ export function FilterControls({
       <div>
         <span className="label-caps mb-1.5 block">MRP range (₹)</span>
         <div className="grid grid-cols-2 gap-2">
-          <Input
-            id={`${idPrefix}-mrp-min`}
-            inputMode="numeric"
-            placeholder="Min ₹"
-            value={filters.mrpMin}
-            onChange={(e) => onChange({ ...filters, mrpMin: e.target.value })}
-            className="tabular h-10 text-sm"
-          />
-          <Input
-            id={`${idPrefix}-mrp-max`}
-            inputMode="numeric"
-            placeholder="Max ₹"
-            value={filters.mrpMax}
-            onChange={(e) => onChange({ ...filters, mrpMax: e.target.value })}
-            className="tabular h-10 text-sm"
-          />
+          <div>
+            <label htmlFor={`${idPrefix}-mrp-min`} className="mb-1 block text-[11px] text-ink-soft">
+              Min ₹
+            </label>
+            <Input
+              id={`${idPrefix}-mrp-min`}
+              inputMode="numeric"
+              value={filters.mrpMin}
+              onChange={(e) => onChange({ ...filters, mrpMin: e.target.value })}
+              className="tabular h-10 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-mrp-max`} className="mb-1 block text-[11px] text-ink-soft">
+              Max ₹
+            </label>
+            <Input
+              id={`${idPrefix}-mrp-max`}
+              inputMode="numeric"
+              value={filters.mrpMax}
+              onChange={(e) => onChange({ ...filters, mrpMax: e.target.value })}
+              className="tabular h-10 text-sm"
+            />
+          </div>
         </div>
       </div>
 
@@ -225,22 +261,30 @@ export function FilterControls({
       <div>
         <span className="label-caps mb-1.5 block">Age at outlet (days)</span>
         <div className="grid grid-cols-2 gap-2">
-          <Input
-            id={`${idPrefix}-age-min`}
-            inputMode="numeric"
-            placeholder="Min days"
-            value={filters.ageMin}
-            onChange={(e) => onChange({ ...filters, ageMin: e.target.value })}
-            className="tabular h-10 text-sm"
-          />
-          <Input
-            id={`${idPrefix}-age-max`}
-            inputMode="numeric"
-            placeholder="Max days"
-            value={filters.ageMax}
-            onChange={(e) => onChange({ ...filters, ageMax: e.target.value })}
-            className="tabular h-10 text-sm"
-          />
+          <div>
+            <label htmlFor={`${idPrefix}-age-min`} className="mb-1 block text-[11px] text-ink-soft">
+              Min days
+            </label>
+            <Input
+              id={`${idPrefix}-age-min`}
+              inputMode="numeric"
+              value={filters.ageMin}
+              onChange={(e) => onChange({ ...filters, ageMin: e.target.value })}
+              className="tabular h-10 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-age-max`} className="mb-1 block text-[11px] text-ink-soft">
+              Max days
+            </label>
+            <Input
+              id={`${idPrefix}-age-max`}
+              inputMode="numeric"
+              value={filters.ageMax}
+              onChange={(e) => onChange({ ...filters, ageMax: e.target.value })}
+              className="tabular h-10 text-sm"
+            />
+          </div>
         </div>
       </div>
 
@@ -248,20 +292,30 @@ export function FilterControls({
       <div>
         <span className="label-caps mb-1.5 block">Uploaded date</span>
         <div className="grid grid-cols-2 gap-2">
-          <Input
-            id={`${idPrefix}-date-from`}
-            type="date"
-            value={filters.dateFrom}
-            onChange={(e) => onChange({ ...filters, dateFrom: e.target.value })}
-            className="h-10 px-2.5 text-xs"
-          />
-          <Input
-            id={`${idPrefix}-date-to`}
-            type="date"
-            value={filters.dateTo}
-            onChange={(e) => onChange({ ...filters, dateTo: e.target.value })}
-            className="h-10 px-2.5 text-xs"
-          />
+          <div>
+            <label htmlFor={`${idPrefix}-date-from`} className="mb-1 block text-[11px] text-ink-soft">
+              From
+            </label>
+            <Input
+              id={`${idPrefix}-date-from`}
+              type="date"
+              value={filters.dateFrom}
+              onChange={(e) => onChange({ ...filters, dateFrom: e.target.value })}
+              className="h-10 px-2.5 text-xs"
+            />
+          </div>
+          <div>
+            <label htmlFor={`${idPrefix}-date-to`} className="mb-1 block text-[11px] text-ink-soft">
+              To
+            </label>
+            <Input
+              id={`${idPrefix}-date-to`}
+              type="date"
+              value={filters.dateTo}
+              onChange={(e) => onChange({ ...filters, dateTo: e.target.value })}
+              className="h-10 px-2.5 text-xs"
+            />
+          </div>
         </div>
       </div>
 

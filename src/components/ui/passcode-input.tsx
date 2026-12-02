@@ -131,7 +131,7 @@ export const PasscodeInput = forwardRef<PasscodeInputHandle, Props>(function Pas
             onPaste={handlePaste}
             onFocus={(e) => e.target.select()}
             className={cn(
-              'tabular aspect-[4/5] w-full min-w-0 max-w-14 rounded-xl border bg-white text-center font-serif text-[1.75rem] font-semibold text-teal-700 outline-none',
+              'tabular aspect-[4/5] w-full min-w-0 max-w-14 rounded-xl border bg-white text-center text-2xl font-bold text-teal-800 outline-none',
               'transition-[border-color,box-shadow,background-color,transform] duration-150',
               'focus:-translate-y-0.5 focus:border-teal-500 focus:shadow-glow',
               d ? 'border-teal-300 bg-teal-50/60' : 'border-line',

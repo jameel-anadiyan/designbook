@@ -33,6 +33,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { formatINR } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { cn, errorMessage } from '@/lib/utils';
+import { METAL_TYPES, type MetalType } from './queries';
 
 function useDebounced<T>(value: T, ms = 350): T {
   const [debounced, setDebounced] = useState(value);
@@ -56,7 +57,7 @@ const uploadSchema = z
       .transform((s) => s.toUpperCase()),
     barcode: z.string().trim().min(1, 'Barcode is required.').max(64, 'Barcode must be 64 characters or fewer.'),
     category_id: z.string().min(1, 'Choose a category.'),
-    title: z.string().trim().max(120, 'Title must be under 120 characters.').optional(),
+    metal_type: z.enum(METAL_TYPES, { message: 'Choose a metal type.' }),
     notes: z.string().trim().max(500, 'Notes must be under 500 characters.').optional(),
     mrp: z
       .string()
@@ -124,7 +125,7 @@ export function UploadPage() {
       sku: '',
       barcode: '',
       category_id: '',
-      title: '',
+      metal_type: '18K Yellow' as MetalType,
       notes: '',
       mrp: '',
       confirm_mrp: '',
@@ -135,7 +136,7 @@ export function UploadPage() {
   const watchedSku = useWatch({ control: form.control, name: 'sku' });
   const watchedBarcode = useWatch({ control: form.control, name: 'barcode' });
   const watchedCategory = useWatch({ control: form.control, name: 'category_id' });
-  const watchedTitle = useWatch({ control: form.control, name: 'title' });
+  const watchedMetal = useWatch({ control: form.control, name: 'metal_type' });
   const watchedNotes = useWatch({ control: form.control, name: 'notes' });
   const watchedMrp = useWatch({ control: form.control, name: 'mrp' });
   const watchedConfirmMrp = useWatch({ control: form.control, name: 'confirm_mrp' });
@@ -199,6 +200,7 @@ export function UploadPage() {
     !barcodePending &&
     !barcodeTaken &&
     Boolean(watchedCategory) &&
+    Boolean(watchedMetal) &&
     Boolean(watchedOutlet || defaultOutletId);
 
   const mrpValid = MONEY_RE.test((watchedMrp ?? '').trim()) && Number(watchedMrp) > 0;
@@ -215,7 +217,7 @@ export function UploadPage() {
     activeOutlets.find((o) => o.id === (watchedOutlet || defaultOutletId)) ?? myOutlet ?? null;
 
   const goNextFromStep1 = async () => {
-    const valid = await form.trigger(['outlet_id', 'sku', 'barcode', 'category_id', 'title', 'notes']);
+    const valid = await form.trigger(['outlet_id', 'sku', 'barcode', 'category_id', 'metal_type', 'notes']);
     if (!valid || !step1Ready) return;
     setStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -261,7 +263,8 @@ export function UploadPage() {
           barcode: values.barcode.trim(),
           category_id: values.category_id,
           mrp: Number(Number(values.mrp).toFixed(2)),
-          title: values.title?.trim() || null,
+          metal_type: values.metal_type,
+          title: values.metal_type,
           notes: values.notes?.trim() || null,
           ...(isStaff && values.outlet_id ? { outlet_id: values.outlet_id } : {}),
           media: mediaPayload,
@@ -303,7 +306,7 @@ export function UploadPage() {
       sku: '',
       barcode: '',
       category_id: watchedCategory || activeCategories[0]?.id || '',
-      title: '',
+      metal_type: watchedMetal || '18K Yellow',
       notes: '',
       mrp: '',
       confirm_mrp: '',
@@ -320,7 +323,7 @@ export function UploadPage() {
           <p className="label-caps mt-5 text-teal-600">Catalogue updated</p>
           <h1 className="mt-1.5 text-3xl sm:text-4xl">Piece uploaded</h1>
           <p className="mt-2 text-ink-soft">
-            SKU <strong className="font-mono text-teal-800">{createdSku}</strong> has been verified and added to{' '}
+            SKU <strong className="font-semibold text-teal-800">{createdSku}</strong> has been verified and added to{' '}
             <strong className="text-teal-800">{selectedOutlet?.name ?? 'your outlet'}</strong> with age{' '}
             <strong className="text-teal-800">Day 0</strong>.
           </p>
@@ -343,9 +346,8 @@ export function UploadPage() {
   return (
     <div className="mx-auto max-w-5xl pb-12">
       <PageHeader
-        eyebrow="Catalogue intake"
-        title="Upload a design"
-        description="Register one physical piece with unique SKU & barcode, verified MRP, and all 8 showroom media."
+        title="Upload design"
+        description="Add one physical piece with SKU, barcode, metal type, MRP, and all 8 media files."
       />
 
       {/* Stepper */}
@@ -425,7 +427,6 @@ export function UploadPage() {
                 >
                   {(id) => (
                     <NativeSelect id={id} {...form.register('outlet_id')}>
-                      <option value="">Select outlet…</option>
                       {activeOutlets.map((o) => (
                         <option key={o.id} value={o.id}>
                           {o.name} ({o.code}){o.is_head_office ? ' · Head Office' : ''}
@@ -455,15 +456,12 @@ export function UploadPage() {
                     <span className="inline-flex items-center gap-1 text-ok">
                       <Check className="size-3.5" /> SKU is unique
                     </span>
-                  ) : (
-                    'Uppercase code printed on the tag (e.g. SWA-RNG-0412).'
-                  )
+                  ) : undefined
                 }
               >
-                {(id, describedBy) => (
+                  {(id, describedBy) => (
                   <Input
                     id={id}
-                    placeholder="SWA-RNG-0412"
                     autoCapitalize="characters"
                     autoCorrect="off"
                     spellCheck={false}
@@ -493,9 +491,7 @@ export function UploadPage() {
                       </Link>
                       .
                     </span>
-                  ) : (
-                    'Jewellery category for filtering and reports.'
-                  )
+                  ) : undefined
                 }
               >
                 {(id, describedBy) => (
@@ -505,7 +501,6 @@ export function UploadPage() {
                     aria-describedby={describedBy}
                     {...form.register('category_id')}
                   >
-                    <option value="">Select category…</option>
                     {activeCategories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -514,6 +509,45 @@ export function UploadPage() {
                   </NativeSelect>
                 )}
               </Field>
+
+              <div className="sm:col-span-2">
+                <span className="label-caps mb-2 block">
+                  Metal type <span className="text-teal-600">*</span>
+                </span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Metal type">
+                  {METAL_TYPES.map((metal) => {
+                    const active = watchedMetal === metal;
+                    return (
+                      <button
+                        key={metal}
+                        id={`upload-metal-${metal.replace(/\s+/g, '-').toLowerCase()}`}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() =>
+                          form.setValue('metal_type', metal, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          })
+                        }
+                        className={cn(
+                          'h-11 rounded-xl border px-3 text-sm font-medium transition',
+                          active
+                            ? 'border-teal-600 bg-teal-600 text-white shadow-soft'
+                            : 'border-line bg-white text-teal-800 hover:bg-teal-50',
+                        )}
+                      >
+                        {metal}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.metal_type && (
+                  <p role="alert" className="mt-1.5 text-sm text-error">
+                    {errors.metal_type.message}
+                  </p>
+                )}
+              </div>
 
               <div className="sm:col-span-2">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -548,10 +582,9 @@ export function UploadPage() {
                   />
                   <Input
                     id="upload-barcode-input"
-                    placeholder="Scan tag or enter barcode digits / alphanumeric code"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="pl-10 font-mono"
+                    className="pl-10 font-medium"
                     aria-invalid={Boolean(errors.barcode || barcodeTaken)}
                     {...barcodeReg}
                     ref={(el) => {
@@ -581,30 +614,15 @@ export function UploadPage() {
                   <p className="mt-1.5 inline-flex items-center gap-1 text-sm text-ok">
                     <Check className="size-3.5" /> Barcode is unique
                   </p>
-                ) : (
-                  <p className="mt-1.5 text-sm text-ink-soft">
-                    Supports EAN-13, Code-128, and QR tags via rear camera or handheld USB/Bluetooth scanner.
-                  </p>
-                )}
+                ) : null}
               </div>
 
-              <Field label="Title / collection (optional)" error={errors.title?.message}>
-                {(id) => (
-                  <Input
-                    id={id}
-                    placeholder="e.g. Solitaire Halo Ring · 18K Rose Gold"
-                    {...form.register('title')}
-                  />
-                )}
-              </Field>
-
-              <Field label="Notes / specs (optional)" error={errors.notes?.message}>
+              <Field label="Notes (optional)" error={errors.notes?.message} className="sm:col-span-2">
                 {(id) => (
                   <Textarea
                     id={id}
                     rows={2}
-                    className="min-h-11"
-                    placeholder="Diamond carat, net gold weight, ring size…"
+                    className="min-h-16"
                     {...form.register('notes')}
                   />
                 )}
@@ -655,7 +673,6 @@ export function UploadPage() {
                       id={id}
                       inputMode="decimal"
                       autoComplete="off"
-                      placeholder="124500.00"
                       className="tabular pl-9 text-lg font-medium"
                       aria-invalid={Boolean(errors.mrp)}
                       aria-describedby={describedBy}
@@ -689,7 +706,6 @@ export function UploadPage() {
                       id={id}
                       inputMode="decimal"
                       autoComplete="off"
-                      placeholder="Re-type MRP"
                       className="tabular pl-9 text-lg font-medium"
                       aria-invalid={Boolean(mrpMismatchError || errors.confirm_mrp)}
                       aria-describedby={describedBy}
@@ -705,8 +721,8 @@ export function UploadPage() {
             {mrpMatches && (
               <div className="flex items-center justify-between rounded-2xl border border-teal-200 bg-teal-50/70 px-5 py-4">
                 <div>
-                  <p className="label-caps text-teal-600">Confirmed Showroom MRP</p>
-                  <p className="tabular font-serif text-3xl font-semibold text-teal-800">
+                  <p className="label-caps text-teal-600">Confirmed MRP</p>
+                  <p className="tabular text-2xl font-bold text-teal-800">
                     {formatINR(Number(watchedMrp), true)}
                   </p>
                 </div>
@@ -834,12 +850,12 @@ export function UploadPage() {
                     Edit
                   </button>
                 </div>
-                <p className="mt-1 font-mono text-base font-semibold text-teal-800">{normalizedSku}</p>
+                <p className="mt-1 text-base font-semibold text-teal-800">{normalizedSku}</p>
               </div>
 
               <div>
                 <span className="label-caps block">Barcode</span>
-                <p className="mt-1 break-all font-mono text-base font-medium text-teal-800">{normalizedBarcode}</p>
+                <p className="tabular mt-1 break-all text-base font-medium text-teal-800">{normalizedBarcode}</p>
               </div>
 
               <div>
@@ -854,22 +870,22 @@ export function UploadPage() {
                     Edit
                   </button>
                 </div>
-                <p className="tabular mt-1 font-serif text-2xl font-semibold text-teal-800">
+                <p className="tabular mt-1 text-xl font-bold text-teal-800">
                   {formatINR(Number(watchedMrp), true)}
                 </p>
               </div>
 
               <div>
-                <span className="label-caps block">Category & Outlet</span>
+                <span className="label-caps block">Category · Metal · Outlet</span>
                 <p className="mt-1 text-sm font-medium text-teal-800">
-                  {selectedCategory?.name ?? '—'} · {selectedOutlet?.name ?? '—'}
+                  {selectedCategory?.name ?? '—'} · {watchedMetal} · {selectedOutlet?.name ?? '—'}
                 </p>
               </div>
 
-              {(watchedTitle?.trim() || watchedNotes?.trim()) && (
+              {watchedNotes?.trim() && (
                 <div className="border-t border-line pt-3 sm:col-span-2 lg:col-span-4">
-                  {watchedTitle?.trim() && <p className="font-medium text-teal-800">{watchedTitle.trim()}</p>}
-                  {watchedNotes?.trim() && <p className="mt-0.5 text-sm text-ink-soft">{watchedNotes.trim()}</p>}
+                  <span className="label-caps block">Notes</span>
+                  <p className="mt-0.5 text-sm text-ink-soft">{watchedNotes.trim()}</p>
                 </div>
               )}
             </div>

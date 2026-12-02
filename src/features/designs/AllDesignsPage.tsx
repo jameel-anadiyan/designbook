@@ -8,9 +8,8 @@ export function AllDesignsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Showroom catalogue"
         title="All Designs"
-        description="Browse every outlet's pieces in real time — filter, shortlist for customers, or request an available piece."
+        description="Browse every outlet's pieces, filter stock, shortlist for customers, or request an available design."
         actions={
           <Button id="all-designs-upload-btn" asChild>
             <Link to="/upload">

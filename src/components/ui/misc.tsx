@@ -139,7 +139,7 @@ export function StatCard({
         <p className="label-caps">{label}</p>
         {icon && <span className="text-teal-500 [&_svg]:size-5">{icon}</span>}
       </div>
-      <p className="tabular relative mt-2 font-serif text-4xl font-semibold text-teal-700">{value}</p>
+      <p className="tabular relative mt-2 text-3xl font-bold text-teal-800">{value}</p>
       {hint && <p className="relative mt-1 text-sm text-ink-soft">{hint}</p>}
     </div>
   );

@@ -16,6 +16,7 @@ const upload = async () => ({ Component: (await import('@/features/designs/Uploa
 const allDesigns = async () => ({ Component: (await import('@/features/designs/AllDesignsPage')).AllDesignsPage });
 const myDesigns = async () => ({ Component: (await import('@/features/designs/MyDesignsPage')).MyDesignsPage });
 const designDetail = async () => ({ Component: (await import('@/features/designs/DesignDetailPage')).DesignDetailPage });
+const deletedDesigns = async () => ({ Component: (await import('@/features/admin/DeletedDesignsPage')).DeletedDesignsPage });
 
 const STAFF = ['super_admin', 'head_office'] as const;
 
@@ -67,7 +68,7 @@ export const router = createBrowserRouter([
                   { path: '/admin/outlets', lazy: outlets },
                   { path: '/admin/settings', element: <ComingSoon phase={7} title="Settings" description="Age-band thresholds and other business settings." /> },
                   { path: '/admin/audit', element: <ComingSoon phase={8} title="Audit log" description="Every status change across all outlets, from design_events." /> },
-                  { path: '/admin/deleted', element: <ComingSoon phase={7} title="Deleted designs" description="Soft-deleted designs with reason — restore when needed." /> },
+                  { path: '/admin/deleted', lazy: deletedDesigns },
                 ],
               },
               { path: '*', element: <NotFound /> },

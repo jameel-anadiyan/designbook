@@ -7,6 +7,16 @@ export type DesignEventRow = Tables<'design_events'>;
 export type HoldRow = Tables<'holds'>;
 export type PeopleRow = Views<'people'>;
 
+export const METAL_TYPES = ['18K Yellow', '18K Rose', '18K White', '22K', 'PT950'] as const;
+export type MetalType = (typeof METAL_TYPES)[number];
+
+export function getDesignMetal(d: DesignViewRow): string | null {
+  const explicit = (d as Record<string, unknown>).metal_type;
+  if (typeof explicit === 'string' && explicit.trim()) return explicit.trim();
+  if (d.title && d.title.trim()) return d.title.trim();
+  return null;
+}
+
 export type SortBy = 'newest' | 'oldest' | 'mrp_asc' | 'mrp_desc' | 'age_desc' | 'age_asc';
 export type StatusFilter =
   | 'all'
@@ -21,6 +31,7 @@ export type StatusFilter =
 export type DesignFilters = {
   q: string;
   categories: string[];
+  metals: string[];
   outlets: string[];
   status: StatusFilter;
   mrpMin: string;
@@ -35,6 +46,7 @@ export type DesignFilters = {
 export const DEFAULT_FILTERS: DesignFilters = {
   q: '',
   categories: [],
+  metals: [],
   outlets: [],
   status: 'all',
   mrpMin: '',
@@ -70,6 +82,7 @@ export function parseDesignFilters(sp: URLSearchParams): DesignFilters {
   return {
     q: sp.get('q') ?? '',
     categories: splitList('cat'),
+    metals: splitList('metal'),
     outlets: splitList('out'),
     status: statusRaw && VALID_STATUSES.includes(statusRaw) ? statusRaw : 'all',
     mrpMin: sp.get('mrp_min') ?? '',
@@ -90,6 +103,7 @@ export function serializeDesignFilters(f: DesignFilters, prev?: URLSearchParams)
 
   if (f.q.trim()) next.set('q', f.q.trim());
   if (f.categories.length) next.set('cat', f.categories.join(','));
+  if (f.metals.length) next.set('metal', f.metals.join(','));
   if (f.outlets.length) next.set('out', f.outlets.join(','));
   if (f.status !== 'all') next.set('status', f.status);
   if (f.mrpMin.trim()) next.set('mrp_min', f.mrpMin.trim());
@@ -106,6 +120,7 @@ export function activeFilterCount(f: DesignFilters, ignoreOutlets = false): numb
   let n = 0;
   if (f.q.trim()) n++;
   if (f.categories.length) n++;
+  if (f.metals.length) n++;
   if (!ignoreOutlets && f.outlets.length) n++;
   if (f.status !== 'all') n++;
   if (f.mrpMin.trim() || f.mrpMax.trim()) n++;
@@ -142,6 +157,10 @@ export function useInfiniteDesigns(
 
       if (filters.categories.length > 0) {
         query = query.in('category_id', filters.categories);
+      }
+
+      if (filters.metals.length > 0) {
+        query = query.in('title', filters.metals);
       }
 
       switch (filters.status) {

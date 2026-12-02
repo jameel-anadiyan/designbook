@@ -133,7 +133,6 @@ export function LoginPage() {
               autoCorrect="off"
               spellCheck={false}
               autoComplete="username"
-              placeholder="your.username"
               className="h-12 pl-10"
               disabled={busy}
             />

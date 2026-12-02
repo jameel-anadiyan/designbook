@@ -3,13 +3,13 @@ import { Hammer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState, PageHeader } from '@/components/ui/misc';
 
-export function ComingSoon({ title, description, phase }: { title: string; description: string; phase: number }) {
+export function ComingSoon({ title, description }: { title: string; description: string; phase?: number }) {
   return (
     <>
-      <PageHeader eyebrow={`Arrives in phase ${phase}`} title={title} />
+      <PageHeader title={title} />
       <EmptyState
         icon={<Hammer className="size-5" />}
-        title="Being crafted"
+        title="Coming soon"
         description={description}
         action={
           <Button asChild variant="secondary">

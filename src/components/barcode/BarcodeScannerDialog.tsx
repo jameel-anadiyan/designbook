@@ -229,7 +229,7 @@ export function BarcodeScannerDialog({
             <ScanLine className="size-6" />
           </span>
           <p className="label-caps mt-4 text-teal-600">Detected barcode</p>
-          <p className="tabular mt-2 break-all rounded-xl border border-line bg-white px-4 py-3 font-mono text-xl font-semibold tracking-wider text-teal-800">
+          <p className="tabular mt-2 break-all rounded-xl border border-line bg-white px-4 py-3 text-xl font-bold text-teal-800">
             {scanned}
           </p>
           <p className="mt-2.5 text-sm text-ink-soft">Confirm this matches the physical jewellery tag before continuing.</p>

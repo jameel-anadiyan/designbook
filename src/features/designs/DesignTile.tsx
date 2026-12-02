@@ -12,12 +12,14 @@ import {
   PlayCircle,
   ReceiptIndianRupee,
   RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/misc';
 import { formatINR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import {
   ageBandTone,
+  getDesignMetal,
   holdDaysLeft,
   type AgeBands,
   type DesignViewRow,
@@ -31,6 +33,7 @@ export type DesignActionCallbacks = {
   onReleaseHold?: (d: DesignViewRow & { id: string }) => void;
   onRequestTransfer?: (d: DesignViewRow & { id: string }) => void;
   onVoteUnclear?: (d: DesignViewRow & { id: string }) => void;
+  onDelete?: (d: DesignViewRow & { id: string }) => void;
 };
 
 export function StatusBadges({ design }: { design: DesignViewRow }) {
@@ -66,6 +69,7 @@ export function DesignTile({
   shortlisted,
   onToggleShortlist,
   showOwnerActions,
+  canDelete,
   canRequestFromOtherOutlet,
   canVoteUnclear,
   actions,
@@ -77,6 +81,7 @@ export function DesignTile({
   shortlisted: boolean;
   onToggleShortlist: (id: string) => void;
   showOwnerActions?: boolean;
+  canDelete?: boolean;
   canRequestFromOtherOutlet?: boolean;
   canVoteUnclear?: boolean;
   actions?: DesignActionCallbacks;
@@ -102,7 +107,7 @@ export function DesignTile({
           {thumbUrl ? (
             <img
               src={thumbUrl}
-              alt={design.title || design.sku || 'Design'}
+              alt={design.sku || 'Design'}
               loading="lazy"
               onLoad={() => setLoaded(true)}
               className={cn(
@@ -146,7 +151,7 @@ export function DesignTile({
           <div className="flex items-start justify-between gap-2">
             <Link
               to={`/designs/${design.id}`}
-              className="truncate font-mono text-xs font-semibold tracking-wide text-teal-800 hover:text-teal-600 sm:text-sm"
+              className="truncate text-xs font-semibold text-teal-800 hover:text-teal-600 sm:text-sm"
             >
               {design.sku}
             </Link>
@@ -155,12 +160,18 @@ export function DesignTile({
             </Badge>
           </div>
 
-          <p className="tabular mt-0.5 font-serif text-lg font-semibold leading-snug text-teal-700 sm:text-xl">
+          <p className="tabular mt-0.5 text-base font-bold leading-snug text-teal-800 sm:text-lg">
             {formatINR(design.mrp)}
           </p>
 
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
             <span>{design.category_name}</span>
+            {getDesignMetal(design) && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="font-medium text-teal-700">{getDesignMetal(design)}</span>
+              </>
+            )}
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1 truncate font-medium text-teal-800">
               <Building2 className="size-3 text-teal-600" />
@@ -228,10 +239,21 @@ export function DesignTile({
                 <RotateCcw className="size-3.5" /> Unmark sold
               </button>
             )}
+            {canDelete && actions.onDelete && (
+              <button
+                id={`tile-delete-${design.id}`}
+                type="button"
+                onClick={() => actions.onDelete?.(design)}
+                title="Delete design"
+                className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-error/25 bg-error-bg px-2.5 text-xs font-medium text-error transition hover:bg-[#fbdede]"
+              >
+                <Trash2 className="size-3.5" /> Delete
+              </button>
+            )}
           </div>
         )}
 
-        {!showOwnerActions && (canRequestFromOtherOutlet || canVoteUnclear) && actions && (
+        {!showOwnerActions && (canRequestFromOtherOutlet || canVoteUnclear || canDelete) && actions && (
           <div className="flex items-center gap-1.5 border-t border-line pt-2.5">
             {canRequestFromOtherOutlet && design.status === 'available' && actions.onRequestTransfer && (
               <button
@@ -253,6 +275,16 @@ export function DesignTile({
               >
                 <ImageOff className="size-3.5" />
                 <span className="sr-only sm:not-sr-only">Unclear</span>
+              </button>
+            )}
+            {canDelete && actions.onDelete && (
+              <button
+                id={`tile-admin-delete-${design.id}`}
+                type="button"
+                onClick={() => actions.onDelete?.(design)}
+                className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-error/25 bg-error-bg px-2.5 text-xs font-medium text-error transition hover:bg-[#fbdede]"
+              >
+                <Trash2 className="size-3.5" /> Delete
               </button>
             )}
           </div>
@@ -295,14 +327,15 @@ export function DesignListRow({
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Link to={`/designs/${design.id}`} className="font-mono text-sm font-semibold text-teal-800 hover:text-teal-600">
+          <Link to={`/designs/${design.id}`} className="text-sm font-semibold text-teal-800 hover:text-teal-600">
             {design.sku}
           </Link>
           <StatusBadges design={design} />
         </div>
         <p className="mt-0.5 text-xs text-ink-soft">
-          {design.category_name} · <span className="font-medium text-teal-800">{design.outlet_name}</span>
-          {design.title ? ` · ${design.title}` : ''}
+          {design.category_name}
+          {getDesignMetal(design) ? ` · ${getDesignMetal(design)}` : ''} ·{' '}
+          <span className="font-medium text-teal-800">{design.outlet_name}</span>
         </p>
         {design.status === 'on_hold' && design.hold_reason && (
           <p className="mt-1 truncate text-xs text-hold">Hold: {design.hold_reason}</p>
@@ -310,7 +343,7 @@ export function DesignListRow({
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <p className="tabular font-serif text-lg font-semibold text-teal-700 sm:text-xl">
+        <p className="tabular text-base font-bold text-teal-800 sm:text-lg">
           {formatINR(design.mrp)}
         </p>
         <Badge tone={ageTone} className="tabular">
