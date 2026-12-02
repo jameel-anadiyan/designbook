@@ -15,7 +15,8 @@ Feature source of truth: [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md). Agent rules
 | 0 | Scaffold, SWA design system, responsive shell | ✅ |
 | 1 | Schema, RLS, all workflow RPCs, storage, seed, SQL tests (76 passing) | ✅ |
 | 2 | Passcode auth, lockout, forced change, admin users, profile, outlets, categories | ✅ |
-| 3–9 | Upload wizard, grid & gallery views, holds/sold UI, transfers UI, HO tools, reports, PWA | ⏳ |
+| 3 | 4-step Upload wizard: ZXing barcode scan, double MRP, 8-slot crop/WebP + TUS video | ✅ |
+| 4–9 | Grid & gallery views, holds/sold UI, transfers UI, HO tools, reports, PWA | ⏳ |
 
 ## Run locally
 

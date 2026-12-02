@@ -19,6 +19,8 @@ export default defineConfig({
             { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
             { name: 'vendor-ui', test: /node_modules[\\/](@radix-ui|lucide-react|sonner|@floating-ui)/ },
             { name: 'vendor-forms', test: /node_modules[\\/](zod|react-hook-form|@hookform)/ },
+            { name: 'vendor-barcode', test: /node_modules[\\/]@zxing/ },
+            { name: 'vendor-media', test: /node_modules[\\/](react-easy-crop|browser-image-compression|tus-js-client|tslib)/ },
           ],
         },
       },

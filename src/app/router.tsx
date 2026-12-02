@@ -12,6 +12,7 @@ const users = async () => ({ Component: (await import('@/features/users/UsersPag
 const outlets = async () => ({ Component: (await import('@/features/admin/OutletsPage')).OutletsPage });
 const categories = async () => ({ Component: (await import('@/features/admin/CategoriesPage')).CategoriesPage });
 const dashboard = async () => ({ Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage });
+const upload = async () => ({ Component: (await import('@/features/designs/UploadPage')).UploadPage });
 
 const STAFF = ['super_admin', 'head_office'] as const;
 
@@ -35,7 +36,7 @@ export const router = createBrowserRouter([
 
               // Phase 4–5
               { path: '/designs', element: <ComingSoon phase={4} title="All Designs" description="Every outlet's designs in a 1–4 tile grid with filters, lookbook, showcase, slideshow and compare views." /> },
-              { path: '/upload', element: <ComingSoon phase={3} title="Upload a design" description="Four-step wizard: identify (SKU + barcode scan), price (double MRP), eight media slots with crop and compression, review." /> },
+              { path: '/upload', lazy: upload },
               { path: '/notifications', element: <ComingSoon phase={9} title="Notifications" description="Requests, decisions, dispatches, image corrections and holds expiring — live." /> },
               { path: '/reports', element: <ComingSoon phase={8} title="Reports" description="Age, holds, rejections, transfers, sold, image clarity and stock summary — with Excel export." /> },
 

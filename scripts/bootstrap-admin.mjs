@@ -8,7 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { generatePasscode } from './passcode.mjs';
 
 const REF = process.env.SUPABASE_PROJECT_REF ?? 'jociqgerdqqxjnrenuqm';
-const [username = 'superadmin', email = 'admin@swadiamonds.in', phone = '9999999999', fullName = 'Super Admin'] =
+const [username = 'superadmin', email = 'info@swadiamonds.com', phone = '9999999999', fullName = 'Super Admin'] =
   process.argv.slice(2);
 
 const keys = JSON.parse(execSync(`npx supabase projects api-keys --project-ref ${REF} -o json`, { encoding: 'utf8' }));

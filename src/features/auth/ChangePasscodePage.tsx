@@ -13,7 +13,7 @@ import { FacetBackdrop } from './FacetBackdrop';
 
 /** Shared form: current → new → confirm. Used by the forced first-login screen and Profile. */
 export function ChangePasscodeForm({ onDone, idPrefix = 'cp' }: { onDone?: () => void; idPrefix?: string }) {
-  const { profile, refreshProfile } = useAuth();
+  const { profile, signIn, refreshProfile } = useAuth();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -41,6 +41,9 @@ export function ChangePasscodeForm({ onDone, idPrefix = 'cp' }: { onDone?: () =>
     setError(null);
     try {
       await callFunction('change-passcode', { current, next });
+      if (profile?.username) {
+        await signIn(profile.username, next);
+      }
       await refreshProfile();
       toast.success('Passcode updated', { description: 'Use your new passcode next time you sign in.' });
       setCurrent('');
