@@ -27,7 +27,13 @@ import { Badge, PageHeader } from '@/components/ui/misc';
 import { BarcodeScannerDialog } from '@/components/barcode/BarcodeScannerDialog';
 import { MediaSlot } from '@/components/media/MediaSlot';
 import { VideoSlot } from '@/components/media/VideoSlot';
-import { ALL_MEDIA_KINDS, IMAGE_SLOTS, type MediaKind, type UploadedMedia } from '@/components/media/types';
+import {
+  ALL_MEDIA_KINDS,
+  IMAGE_SLOTS,
+  REQUIRED_MEDIA_KINDS,
+  type MediaKind,
+  type UploadedMedia,
+} from '@/components/media/types';
 import { useCategories, useOutlets } from '@/features/admin/queries';
 import { useAuth } from '@/features/auth/auth-context';
 import { formatINR } from '@/lib/format';
@@ -78,7 +84,7 @@ type UploadFormValues = z.infer<typeof uploadSchema>;
 const STEPS = [
   { n: 1, title: 'Identify', short: 'Identify' },
   { n: 2, title: 'Price', short: 'Price' },
-  { n: 3, title: 'Media (8)', short: 'Media' },
+  { n: 3, title: 'Media', short: 'Media' },
   { n: 4, title: 'Review', short: 'Review' },
 ] as const;
 
@@ -111,6 +117,7 @@ export function UploadPage() {
   const [step, setStep] = useState<StepNo>(1);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [media, setMedia] = useState<Partial<Record<MediaKind, UploadedMedia>>>({});
+  const [busySlots, setBusySlots] = useState<Partial<Record<MediaKind, boolean>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdSku, setCreatedSku] = useState<string | null>(null);
@@ -209,8 +216,10 @@ export function UploadPage() {
   const mrpMismatchError =
     (watchedConfirmMrp ?? '').trim().length > 0 && !mrpMatches ? 'MRP and Confirm MRP must match exactly.' : null;
 
-  const readyMediaCount = ALL_MEDIA_KINDS.filter((k) => Boolean(media[k])).length;
-  const step3Ready = readyMediaCount === ALL_MEDIA_KINDS.length;
+  const readyRequiredCount = REQUIRED_MEDIA_KINDS.filter((k) => Boolean(media[k])).length;
+  const uploadedTotalCount = ALL_MEDIA_KINDS.filter((k) => Boolean(media[k])).length;
+  const activeUploadCount = ALL_MEDIA_KINDS.filter((k) => Boolean(busySlots[k])).length;
+  const step3Ready = readyRequiredCount === REQUIRED_MEDIA_KINDS.length && activeUploadCount === 0;
 
   const selectedCategory = activeCategories.find((c) => c.id === watchedCategory);
   const selectedOutlet =
@@ -243,7 +252,7 @@ export function UploadPage() {
     setSubmitError(null);
 
     try {
-      const mediaPayload = ALL_MEDIA_KINDS.map((kind) => {
+      const mediaPayload = ALL_MEDIA_KINDS.filter((kind) => Boolean(media[kind])).map((kind) => {
         const item = media[kind]!;
         return {
           kind: item.kind,
@@ -297,6 +306,7 @@ export function UploadPage() {
       if (m?.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(m.previewUrl);
     });
     setMedia({});
+    setBusySlots({});
     setDesignId(crypto.randomUUID());
     setCreatedSku(null);
     setSubmitError(null);
@@ -743,80 +753,118 @@ export function UploadPage() {
           </section>
         )}
 
-        {/* ==================== STEP 3: 8 MEDIA SLOTS ==================== */}
-        {step === 3 && (
-          <section className="space-y-6 animate-rise" aria-labelledby="step-3-heading">
-            <div className="card p-5 sm:p-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="label-caps text-teal-600">Step 3 of 4</p>
-                  <h2 id="step-3-heading" className="text-2xl">
-                    Capture all 8 showroom media
-                  </h2>
-                  <p className="mt-1 text-sm text-ink-soft">
-                    Every photo is cropped and compressed to WebP automatically; files upload in the background right
-                    away.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge tone={step3Ready ? 'ok' : 'teal'} className="tabular px-3 py-1 text-sm">
-                    <Sparkles /> {readyMediaCount} / {ALL_MEDIA_KINDS.length} ready
-                  </Badge>
-                </div>
+        {/* ==================== STEP 3: MEDIA SLOTS (KEPT MOUNTED SO UPLOADS NEVER DROP) ==================== */}
+        <section
+          className={cn('space-y-6 animate-rise', step !== 3 && 'hidden')}
+          aria-labelledby="step-3-heading"
+          aria-hidden={step !== 3 || undefined}
+        >
+          <div className="card p-5 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="label-caps text-teal-600">Step 3 of 4</p>
+                <h2 id="step-3-heading" className="text-2xl">
+                  Upload photos & video
+                </h2>
+                <p className="mt-1 text-sm text-ink-soft">
+                  Photos are compressed to sharp WebP automatically. Angle 3 is optional.
+                </p>
               </div>
-
-              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-teal-100">
-                <div
-                  className="h-full rounded-full bg-teal-600 transition-[width] duration-200"
-                  style={{ width: `${(readyMediaCount / ALL_MEDIA_KINDS.length) * 100}%` }}
-                />
+              <div className="flex flex-wrap items-center gap-2">
+                {activeUploadCount > 0 && (
+                  <Badge tone="teal" className="tabular px-3 py-1 text-xs">
+                    <Loader2 className="animate-spin" /> Uploading {activeUploadCount}…
+                  </Badge>
+                )}
+                <Badge tone={step3Ready ? 'ok' : 'teal'} className="tabular px-3 py-1 text-sm">
+                  <Sparkles /> {readyRequiredCount} / {REQUIRED_MEDIA_KINDS.length} required
+                  {media.angle_3 ? ' + Angle 3' : ''}
+                </Badge>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {IMAGE_SLOTS.map((spec) => (
-                <MediaSlot
-                  key={spec.kind}
-                  idPrefix="upload-slot"
-                  designId={designId}
-                  spec={spec}
-                  value={media[spec.kind] ?? null}
-                  onChange={(uploaded) => setMedia((prev) => ({ ...prev, [spec.kind]: uploaded }))}
-                />
-              ))}
-
-              <VideoSlot
-                idPrefix="upload-slot-video"
-                designId={designId}
-                value={media.video ?? null}
-                onChange={(uploaded) => setMedia((prev) => ({ ...prev, video: uploaded }))}
+            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-teal-100">
+              <div
+                className="h-full rounded-full bg-teal-600 transition-[width] duration-200"
+                style={{ width: `${(readyRequiredCount / REQUIRED_MEDIA_KINDS.length) * 100}%` }}
               />
             </div>
 
-            <div className="card flex flex-col-reverse gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <Button id="upload-back-step3" type="button" variant="secondary" onClick={() => setStep(2)}>
-                <ArrowLeft /> Back to Price
-              </Button>
-              <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-                {!step3Ready && (
-                  <span className="text-center text-xs text-ink-soft sm:mr-2">
-                    Complete the remaining {ALL_MEDIA_KINDS.length - readyMediaCount} slot
-                    {ALL_MEDIA_KINDS.length - readyMediaCount === 1 ? '' : 's'} to review
-                  </span>
-                )}
-                <Button
-                  id="upload-next-step3"
-                  type="button"
-                  size="lg"
-                  disabled={!step3Ready}
-                  onClick={goNextFromStep3}
-                >
-                  Review piece <ArrowRight />
-                </Button>
+            {activeUploadCount > 0 && (
+              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2.5 text-xs font-medium text-teal-800">
+                <Loader2 className="size-4 shrink-0 animate-spin text-teal-600" />
+                <span>
+                  Uploading {activeUploadCount} file{activeUploadCount === 1 ? '' : 's'} in the background — wait for
+                  the loader to finish before reviewing.
+                </span>
               </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {IMAGE_SLOTS.map((spec) => (
+              <MediaSlot
+                key={spec.kind}
+                idPrefix="upload-slot"
+                designId={designId}
+                spec={spec}
+                value={media[spec.kind] ?? null}
+                onChange={(uploaded) => setMedia((prev) => ({ ...prev, [spec.kind]: uploaded }))}
+                onClear={
+                  !spec.required
+                    ? () =>
+                        setMedia((prev) => {
+                          const copy = { ...prev };
+                          delete copy[spec.kind];
+                          return copy;
+                        })
+                    : undefined
+                }
+                onBusyChange={(busy) =>
+                  setBusySlots((prev) => (prev[spec.kind] === busy ? prev : { ...prev, [spec.kind]: busy }))
+                }
+              />
+            ))}
+
+            <VideoSlot
+              idPrefix="upload-slot-video"
+              designId={designId}
+              value={media.video ?? null}
+              onChange={(uploaded) => setMedia((prev) => ({ ...prev, video: uploaded }))}
+              onBusyChange={(busy) =>
+                setBusySlots((prev) => (prev.video === busy ? prev : { ...prev, video: busy }))
+              }
+            />
+          </div>
+
+          <div className="card flex flex-col-reverse gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <Button id="upload-back-step3" type="button" variant="secondary" onClick={() => setStep(2)}>
+              <ArrowLeft /> Back to Price
+            </Button>
+            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+              {activeUploadCount > 0 ? (
+                <span className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-teal-700 sm:mr-2">
+                  <Loader2 className="size-3.5 animate-spin" /> Waiting for upload to finish…
+                </span>
+              ) : readyRequiredCount < REQUIRED_MEDIA_KINDS.length ? (
+                <span className="text-center text-xs text-ink-soft sm:mr-2">
+                  {REQUIRED_MEDIA_KINDS.length - readyRequiredCount} required slot
+                  {REQUIRED_MEDIA_KINDS.length - readyRequiredCount === 1 ? '' : 's'} remaining
+                </span>
+              ) : null}
+              <Button
+                id="upload-next-step3"
+                type="button"
+                size="lg"
+                disabled={!step3Ready}
+                loading={activeUploadCount > 0}
+                onClick={goNextFromStep3}
+              >
+                {activeUploadCount > 0 ? 'Uploading media…' : <>Review piece <ArrowRight /></>}
+              </Button>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
         {/* ==================== STEP 4: REVIEW & SUBMIT ==================== */}
         {step === 4 && (
@@ -828,13 +876,20 @@ export function UploadPage() {
                   Review & publish
                 </h2>
                 <p className="mt-1 text-sm text-ink-soft">
-                  Verify every detail below. All 8 media files are already uploaded and ready.
+                  Verify every detail below. All {uploadedTotalCount} uploaded media files are ready.
                 </p>
               </div>
               <Badge tone="ok">
                 <Gem /> Ready to publish
               </Badge>
             </div>
+
+            {submitting && (
+              <div className="flex items-center gap-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800">
+                <Loader2 className="size-5 shrink-0 animate-spin text-teal-600" />
+                <span>Saving design to catalogue — please wait…</span>
+              </div>
+            )}
 
             {/* Key facts summary */}
             <div className="grid gap-4 rounded-2xl border border-line bg-teal-50/50 p-4 sm:grid-cols-2 lg:grid-cols-4 sm:p-5">
@@ -893,32 +948,30 @@ export function UploadPage() {
             {/* Media gallery preview */}
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <span className="label-caps">Uploaded Media (8 / 8)</span>
+                <span className="label-caps">Uploaded Media ({uploadedTotalCount})</span>
                 <button
                   id="review-edit-media"
                   type="button"
                   onClick={() => setStep(3)}
                   className="text-xs font-medium text-teal-600 hover:underline"
                 >
-                  Replace media
+                  Edit media
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {IMAGE_SLOTS.map((spec) => {
-                  const item = media[spec.kind];
+                {IMAGE_SLOTS.filter((spec) => Boolean(media[spec.kind])).map((spec) => {
+                  const item = media[spec.kind]!;
                   return (
                     <figure
                       key={spec.kind}
                       className="overflow-hidden rounded-xl border border-line bg-white"
                     >
                       <div className="aspect-square w-full bg-teal-50">
-                        {item && (
-                          <img
-                            src={item.previewUrl}
-                            alt={spec.label}
-                            className="size-full bg-white object-contain"
-                          />
-                        )}
+                        <img
+                          src={item.previewUrl}
+                          alt={spec.label}
+                          className="size-full bg-white object-contain"
+                        />
                       </div>
                       <figcaption className="truncate border-t border-line px-2.5 py-1.5 text-xs font-medium text-teal-800">
                         {spec.label}

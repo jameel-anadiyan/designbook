@@ -32,6 +32,7 @@ import {
   getDesignMetal,
   invalidateDesignQueries,
   METAL_TYPES,
+  resolveDesignMediaUrls,
   uploadSupportingDocument,
   type DesignViewRow,
   type MetalType,
@@ -76,6 +77,27 @@ export function EditDesignDialog({
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [replacedSlots, setReplacedSlots] = useState<Partial<Record<MediaKind, UploadedMedia>>>({});
+  const [editBusySlots, setEditBusySlots] = useState<Partial<Record<MediaKind, boolean>>>({});
+
+  const existingMediaQ = useQuery({
+    queryKey: ['edit-existing-media', design?.id],
+    enabled: Boolean(open && design?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('design_media')
+        .select('kind, storage_path')
+        .eq('design_id', design!.id)
+        .eq('is_current', true);
+      if (error) throw error;
+      const rows = data ?? [];
+      const urls = await resolveDesignMediaUrls(rows.map((r) => r.storage_path));
+      const byKind: Partial<Record<MediaKind, string>> = {};
+      for (const r of rows) {
+        if (urls[r.storage_path]) byKind[r.kind] = urls[r.storage_path];
+      }
+      return byKind;
+    },
+  });
 
   const initForDesign = (d: DesignViewRow & { id: string }) => {
     setTab('details');
@@ -93,6 +115,7 @@ export function EditDesignDialog({
     setNotes(d.notes ?? '');
     setErr(null);
     setReplacedSlots({});
+    setEditBusySlots({});
   };
 
   // Sync state whenever a different design is opened
@@ -205,32 +228,40 @@ export function EditDesignDialog({
       }
 
       setReplacedSlots((prev) => ({ ...prev, [uploaded.kind]: uploaded }));
-      await invalidateDesignQueries(qc, design.id);
-      toast.success(`${uploaded.kind.replace('_', ' ')} replaced`);
+      await Promise.all([
+        invalidateDesignQueries(qc, design.id),
+        qc.invalidateQueries({ queryKey: ['edit-existing-media', design.id] }),
+      ]);
+      toast.success(`${uploaded.kind.replace('_', ' ')} saved`);
     } catch (e) {
       setErr(errorMessage(e));
+      throw e;
     }
   };
+
+  const anyMediaBusy = Object.values(editBusySlots).some(Boolean);
 
   return (
     <>
       <Dialog
         id="edit-design-dialog"
         open={open}
-        onOpenChange={onOpenChange}
+        onOpenChange={(next) => {
+          if (!saving && !anyMediaBusy) onOpenChange(next);
+        }}
         title={`Edit · ${design.sku}`}
         description="Update metadata, adjust MRP (requires double entry), or replace individual media slots."
         className="sm:w-[min(46rem,calc(100vw-2rem))]"
         footer={
           tab === 'details' ? (
             <>
-              <Button id="edit-design-cancel" type="button" variant="secondary" onClick={() => onOpenChange(false)}>
+              <Button id="edit-design-cancel" type="button" variant="secondary" disabled={anyMediaBusy} onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
               <Button
                 id="edit-design-save"
                 type="button"
-                disabled={!canSave}
+                disabled={!canSave || anyMediaBusy}
                 loading={saving}
                 onClick={handleSaveDetails}
               >
@@ -238,8 +269,14 @@ export function EditDesignDialog({
               </Button>
             </>
           ) : (
-            <Button id="edit-design-done" type="button" onClick={() => onOpenChange(false)}>
-              <Check /> Done
+            <Button
+              id="edit-design-done"
+              type="button"
+              disabled={anyMediaBusy}
+              loading={anyMediaBusy}
+              onClick={() => onOpenChange(false)}
+            >
+              {anyMediaBusy ? 'Uploading media…' : <><Check /> Done</>}
             </Button>
           )
         }
@@ -277,8 +314,7 @@ export function EditDesignDialog({
             </button>
           </div>
 
-          {tab === 'details' ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+          <div className={cn('grid gap-4 sm:grid-cols-2', tab !== 'details' && 'hidden')}>
               <Field
                 label="SKU"
                 required
@@ -406,11 +442,17 @@ export function EditDesignDialog({
                 )}
               </Field>
             </div>
-          ) : (
-            <div className="space-y-4">
+
+            <div className={cn('space-y-4', tab !== 'media' && 'hidden')}>
+              {anyMediaBusy && (
+                <div className="flex items-center gap-2.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2.5 text-xs font-medium text-teal-800">
+                  <Loader2 className="size-4 shrink-0 animate-spin text-teal-600" />
+                  <span>Uploading & saving replacement — please wait…</span>
+                </div>
+              )}
               <p className="text-sm text-ink-soft">
                 Upload a new photo or video into any slot below — it replaces the active version immediately while
-                keeping previous versions in history, and clears open unclear-image votes.
+                keeping previous versions in history.
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {IMAGE_SLOTS.map((spec) => (
@@ -420,18 +462,25 @@ export function EditDesignDialog({
                     designId={design.id}
                     spec={spec}
                     value={replacedSlots[spec.kind] ?? null}
+                    existingPreviewUrl={existingMediaQ.data?.[spec.kind]}
                     onChange={handleSlotReplaced}
+                    onBusyChange={(busy) =>
+                      setEditBusySlots((prev) => (prev[spec.kind] === busy ? prev : { ...prev, [spec.kind]: busy }))
+                    }
                   />
                 ))}
                 <VideoSlot
                   idPrefix="edit-slot-video"
                   designId={design.id}
                   value={replacedSlots.video ?? null}
+                  existingPreviewUrl={existingMediaQ.data?.video}
                   onChange={handleSlotReplaced}
+                  onBusyChange={(busy) =>
+                    setEditBusySlots((prev) => (prev.video === busy ? prev : { ...prev, video: busy }))
+                  }
                 />
               </div>
             </div>
-          )}
 
           {err && (
             <p role="alert" className="rounded-xl bg-error-bg px-3.5 py-2.5 text-sm text-error">

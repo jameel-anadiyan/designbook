@@ -52,7 +52,7 @@ export function CropDialog({
     setBusy(true);
     setErr(null);
     try {
-      const res = await renderCroppedWebP(imageSrc, croppedAreaPixels, rotation);
+      const res = await renderCroppedWebP(imageSrc, croppedAreaPixels, rotation, lockSquare);
       onCropped(res);
       onOpenChange(false);
     } catch (e) {

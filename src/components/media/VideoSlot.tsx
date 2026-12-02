@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type * as tus from 'tus-js-client';
 import { Check, Film, Loader2, RefreshCw, Video, X } from 'lucide-react';
 import { Badge } from '@/components/ui/misc';
@@ -8,6 +8,8 @@ import { formatBytes, uploadDesignMediaResumable, type UploadedMedia } from './t
 
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_VIDEO_SECONDS = 30;
+
+type VideoPhase = 'idle' | 'reading' | 'uploading' | 'saving' | 'error';
 
 function readVideoMetadata(file: File): Promise<{
   objectUrl: string;
@@ -53,21 +55,31 @@ function readVideoMetadata(file: File): Promise<{
 export function VideoSlot({
   designId,
   value,
+  existingPreviewUrl,
   onChange,
+  onBusyChange,
   idPrefix = 'slot-video',
 }: {
   designId: string;
   value: UploadedMedia | null;
-  onChange: (media: UploadedMedia) => void;
+  existingPreviewUrl?: string;
+  onChange: (media: UploadedMedia) => void | Promise<void>;
+  onBusyChange?: (busy: boolean) => void;
   idPrefix?: string;
 }) {
   const camRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const tusRef = useRef<tus.Upload | null>(null);
 
-  const [uploading, setUploading] = useState(false);
+  const [phase, setPhase] = useState<VideoPhase>('idle');
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  const isBusy = phase === 'reading' || phase === 'uploading' || phase === 'saving';
+
+  useEffect(() => {
+    onBusyChange?.(isBusy);
+  }, [isBusy, onBusyChange]);
 
   const normalizeMime = (file: File): { mime: string; ext: string } => {
     const lower = file.name.toLowerCase();
@@ -89,24 +101,30 @@ export function VideoSlot({
       /\.(mp4|mov)$/i.test(file.name);
 
     if (!isAllowed) {
+      setPhase('error');
       setError('Only MP4 or MOV videos are supported.');
       return;
     }
     if (file.size > MAX_VIDEO_BYTES) {
+      setPhase('error');
       setError(`Video is ${formatBytes(file.size)} — maximum file size is 50 MB.`);
       return;
     }
 
+    setPhase('reading');
     let meta: Awaited<ReturnType<typeof readVideoMetadata>>;
     try {
+      await new Promise((r) => setTimeout(r, 16));
       meta = await readVideoMetadata(file);
     } catch (err) {
+      setPhase('error');
       setError(errorMessage(err));
       return;
     }
 
     if (meta.duration > MAX_VIDEO_SECONDS + 0.4) {
       URL.revokeObjectURL(meta.objectUrl);
+      setPhase('error');
       setError(`Video is ${Math.ceil(meta.duration)}s long — maximum length is ${MAX_VIDEO_SECONDS} seconds.`);
       return;
     }
@@ -114,8 +132,8 @@ export function VideoSlot({
     const { mime, ext } = normalizeMime(file);
     const storagePath = `${designId}/video/${crypto.randomUUID()}.${ext}`;
 
-    setUploading(true);
-    setProgress(2);
+    setPhase('uploading');
+    setProgress(4);
 
     try {
       await uploadDesignMediaResumable({
@@ -132,7 +150,8 @@ export function VideoSlot({
         URL.revokeObjectURL(value.previewUrl);
       }
 
-      onChange({
+      setPhase('saving');
+      await onChange({
         kind: 'video',
         path: storagePath,
         previewUrl: meta.objectUrl,
@@ -142,13 +161,15 @@ export function VideoSlot({
         height: meta.height || undefined,
         duration_s: Number(meta.duration.toFixed(1)),
       });
+      setPhase('idle');
     } catch (err) {
       URL.revokeObjectURL(meta.objectUrl);
-      if (!(err instanceof Error && /abort/i.test(err.message))) {
+      if (err instanceof Error && /abort/i.test(err.message)) {
+        setPhase('idle');
+      } else {
+        setPhase('error');
         setError(errorMessage(err));
       }
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -157,17 +178,21 @@ export function VideoSlot({
       await tusRef.current.abort(true).catch(() => {});
       tusRef.current = null;
     }
-    setUploading(false);
+    setPhase('idle');
     setProgress(0);
   };
+
+  const displayPreview = value?.previewUrl || existingPreviewUrl;
 
   return (
     <div
       id={`${idPrefix}-card`}
+      aria-busy={isBusy || undefined}
       className={cn(
         'card flex flex-col overflow-hidden transition',
-        value && !uploading ? 'border-teal-300' : '',
-        error ? 'border-error/50' : '',
+        (value || existingPreviewUrl) && !isBusy ? 'border-teal-300' : '',
+        isBusy ? 'border-teal-500 ring-2 ring-teal-100' : '',
+        phase === 'error' ? 'border-error/50' : '',
       )}
     >
       <input
@@ -178,7 +203,7 @@ export function VideoSlot({
         capture="environment"
         className="sr-only"
         onChange={handleSelect}
-        disabled={uploading}
+        disabled={isBusy}
       />
       <input
         ref={fileRef}
@@ -187,51 +212,88 @@ export function VideoSlot({
         accept="video/mp4,video/quicktime,.mp4,.mov"
         className="sr-only"
         onChange={handleSelect}
-        disabled={uploading}
+        disabled={isBusy}
       />
 
       <div className="flex items-center justify-between gap-2 border-b border-line bg-teal-50/40 px-3.5 py-2.5">
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-teal-800">360° / Sparkle video</p>
+          <p className="truncate text-sm font-semibold text-teal-800">Video</p>
           <p className="truncate text-xs text-ink-soft">MP4 or MOV · max 30s, 50 MB</p>
         </div>
-        {uploading ? (
+        {phase === 'reading' ? (
+          <Badge tone="teal">
+            <Loader2 className="animate-spin" /> Checking…
+          </Badge>
+        ) : phase === 'uploading' ? (
           <Badge tone="teal" className="tabular">
             <Loader2 className="animate-spin" /> {progress}%
           </Badge>
+        ) : phase === 'saving' ? (
+          <Badge tone="teal">
+            <Loader2 className="animate-spin" /> Saving…
+          </Badge>
         ) : value ? (
           <Badge tone="ok">
-            <Check /> Ready
+            <Check /> Uploaded
           </Badge>
-        ) : error ? (
+        ) : existingPreviewUrl ? (
+          <Badge tone="teal">Current</Badge>
+        ) : phase === 'error' ? (
           <Badge tone="error">Retry</Badge>
         ) : (
-          <Badge tone="outline">Empty</Badge>
+          <Badge tone="outline">Required</Badge>
         )}
       </div>
 
       <div className="relative flex flex-1 flex-col justify-between p-3.5">
-        {value && !uploading ? (
+        {isBusy ? (
+          <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-xl border border-teal-200 bg-teal-50/70 p-4 text-center">
+            <Loader2 className="size-8 animate-spin text-teal-600" />
+            {phase === 'reading' && (
+              <p className="text-sm font-semibold text-teal-800">Checking video duration…</p>
+            )}
+            {phase === 'uploading' && (
+              <>
+                <div className="h-2 w-full max-w-[11rem] overflow-hidden rounded-full bg-teal-100">
+                  <div
+                    className="h-full rounded-full bg-teal-600 transition-[width] duration-150"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+                <p className="tabular text-sm font-semibold text-teal-800">
+                  Uploading video · {progress}%
+                </p>
+                <Button id={`${idPrefix}-cancel`} type="button" variant="secondary" size="sm" onClick={cancelUpload}>
+                  <X /> Cancel
+                </Button>
+              </>
+            )}
+            {phase === 'saving' && (
+              <p className="text-sm font-semibold text-teal-800">Saving video…</p>
+            )}
+          </div>
+        ) : displayPreview ? (
           <div className="space-y-3">
             <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-line bg-teal-50">
               <video
                 id={`${idPrefix}-preview`}
-                src={value.previewUrl}
+                src={displayPreview}
                 controls
                 playsInline
                 preload="metadata"
                 className="size-full bg-teal-50 object-contain"
               />
-              {value.duration_s !== undefined && (
+              {value?.duration_s !== undefined && (
                 <span className="tabular pointer-events-none absolute right-2 top-2 rounded-full border border-teal-200 bg-white/95 px-2.5 py-0.5 text-xs font-medium text-teal-700 shadow-soft">
                   {value.duration_s}s
                 </span>
               )}
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="tabular text-xs text-ink-soft">
-                {value.duration_s ? `${value.duration_s}s · ` : ''}
-                {formatBytes(value.bytes)}
+              <span className="tabular text-xs font-medium text-teal-700">
+                {value
+                  ? `${value.duration_s ? `${value.duration_s}s · ` : ''}${formatBytes(value.bytes)}`
+                  : 'Saved video'}
               </span>
               <div className="flex gap-1.5">
                 <button
@@ -253,26 +315,12 @@ export function VideoSlot({
               </div>
             </div>
           </div>
-        ) : uploading ? (
-          <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-teal-200 bg-teal-50/50 p-4 text-center">
-            <Loader2 className="size-7 animate-spin text-teal-600" />
-            <div className="h-1.5 w-full max-w-[11rem] overflow-hidden rounded-full bg-teal-100">
-              <div
-                className="h-full rounded-full bg-teal-600 transition-[width] duration-150"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <p className="tabular text-xs font-medium text-teal-700">Resumable upload · {progress}%</p>
-            <Button id={`${idPrefix}-cancel`} type="button" variant="secondary" size="sm" onClick={cancelUpload}>
-              <X /> Cancel
-            </Button>
-          </div>
         ) : (
           <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-teal-200 bg-teal-50/40 p-4 text-center">
             <span className="grid size-11 place-items-center rounded-full bg-white text-teal-600 shadow-soft ring-1 ring-line">
               <Film className="size-5" />
             </span>
-            <p className="text-xs text-ink-soft">Up to 30 seconds · resumable upload over mobile data</p>
+            <p className="text-xs text-ink-soft">Up to 30 seconds · resumable upload</p>
             <div className="mt-1 grid w-full grid-cols-2 gap-2">
               <button
                 id={`${idPrefix}-record-btn`}

@@ -81,7 +81,11 @@ begin
   foreach v_kind in array enum_range(null::public.media_kind) loop
     select count(*) into v_count from jsonb_array_elements(coalesce(p->'media','[]'::jsonb)) e
       where e->>'kind' = v_kind::text;
-    if v_count <> 1 then perform public._fail(format('Media "%s" is missing.', replace(v_kind::text,'_',' '))); end if;
+    if v_kind = 'angle_3' then
+      if v_count not in (0, 1) then perform public._fail('Media "angle 3" can be uploaded at most once.'); end if;
+    else
+      if v_count <> 1 then perform public._fail(format('Media "%s" is required.', replace(v_kind::text,'_',' '))); end if;
+    end if;
   end loop;
   for v_m in select * from jsonb_array_elements(p->'media') loop
     if (v_m->>'path') not like v_id::text || '/' || (v_m->>'kind') || '/%' then
