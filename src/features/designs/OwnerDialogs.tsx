@@ -130,24 +130,9 @@ export function EditDesignDialog({
 
   const normalizedSku = sku.trim().toUpperCase();
   const normalizedBarcode = barcode.trim();
-  const debouncedSku = useDebouncedValue(normalizedSku);
   const debouncedBarcode = useDebouncedValue(normalizedBarcode);
 
-  const skuChanged = Boolean(design && normalizedSku !== (design.sku ?? ''));
   const barcodeChanged = Boolean(design && normalizedBarcode !== (design.barcode ?? ''));
-
-  const skuCheckQ = useQuery({
-    queryKey: ['sku-exists', debouncedSku, design?.id],
-    enabled: Boolean(open && design && skuChanged && debouncedSku.length > 0),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('sku_exists', {
-        p_sku: debouncedSku,
-        p_exclude: design!.id,
-      });
-      if (error) throw error;
-      return Boolean(data);
-    },
-  });
 
   const barcodeCheckQ = useQuery({
     queryKey: ['barcode-exists', debouncedBarcode, design?.id],
@@ -175,9 +160,7 @@ export function EditDesignDialog({
     Boolean(categoryId) &&
     mrpValid &&
     mrpConfirmOk &&
-    !skuCheckQ.data &&
     !barcodeCheckQ.data &&
-    !skuCheckQ.isFetching &&
     !barcodeCheckQ.isFetching;
 
   const handleSaveDetails = async () => {
@@ -315,11 +298,7 @@ export function EditDesignDialog({
           </div>
 
           <div className={cn('grid gap-4 sm:grid-cols-2', tab !== 'details' && 'hidden')}>
-              <Field
-                label="SKU"
-                required
-                error={skuCheckQ.data ? 'SKU already exists.' : undefined}
-              >
+              <Field label="SKU" required>
                 {(id) => (
                   <Input
                     id={id}

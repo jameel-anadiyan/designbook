@@ -8,6 +8,10 @@ alter table public.designs
   add column if not exists metal_type text
   check (metal_type is null or metal_type in ('18K Yellow', '18K Rose', '18K White', '22K', 'PT950'));
 
+-- Allow repeating SKUs across physical pieces (barcode remains unique)
+alter table public.designs drop constraint if exists designs_sku_key;
+create index if not exists designs_sku_idx on public.designs (sku);
+
 update public.designs
 set metal_type = title
 where metal_type is null
@@ -74,7 +78,6 @@ begin
   if v_metal is null or v_metal not in ('18K Yellow','18K Rose','18K White','22K','PT950') then
     perform public._fail('Choose a valid metal type.');
   end if;
-  if exists (select 1 from public.designs where sku = v_sku) then perform public._fail('SKU already exists.'); end if;
   if exists (select 1 from public.designs where barcode = v_barcode) then perform public._fail('Barcode already exists.'); end if;
   if exists (select 1 from public.designs where id = v_id) then perform public._fail('Design id already used.'); end if;
 
@@ -140,7 +143,6 @@ begin
 
   if v_new.sku = '' or v_new.barcode = '' then perform public._fail('SKU and barcode are required.'); end if;
   if v_new.mrp is null or v_new.mrp <= 0 then perform public._fail('MRP must be greater than zero.'); end if;
-  if v_new.sku <> d.sku and exists (select 1 from public.designs where sku = v_new.sku) then perform public._fail('SKU already exists.'); end if;
   if v_new.barcode <> d.barcode and exists (select 1 from public.designs where barcode = v_new.barcode) then perform public._fail('Barcode already exists.'); end if;
   if v_new.category_id <> d.category_id and not exists (select 1 from public.categories where id = v_new.category_id and active) then
     perform public._fail('Choose a valid category.');

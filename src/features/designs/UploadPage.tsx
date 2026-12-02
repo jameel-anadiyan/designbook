@@ -164,19 +164,7 @@ export function UploadPage() {
   const normalizedSku = (watchedSku ?? '').trim().toUpperCase();
   const normalizedBarcode = (watchedBarcode ?? '').trim();
 
-  const debouncedSku = useDebounced(normalizedSku, 350);
   const debouncedBarcode = useDebounced(normalizedBarcode, 350);
-
-  const skuCheckQ = useQuery({
-    queryKey: ['sku-exists', debouncedSku],
-    enabled: debouncedSku.length > 0,
-    staleTime: 15_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('sku_exists', { p_sku: debouncedSku });
-      if (error) throw error;
-      return Boolean(data);
-    },
-  });
 
   const barcodeCheckQ = useQuery({
     queryKey: ['barcode-exists', debouncedBarcode],
@@ -189,19 +177,15 @@ export function UploadPage() {
     },
   });
 
-  const skuPending = normalizedSku.length > 0 && (normalizedSku !== debouncedSku || skuCheckQ.isFetching);
   const barcodePending =
     normalizedBarcode.length > 0 && (normalizedBarcode !== debouncedBarcode || barcodeCheckQ.isFetching);
 
-  const skuTaken = normalizedSku.length > 0 && normalizedSku === debouncedSku && skuCheckQ.data === true;
   const barcodeTaken =
     normalizedBarcode.length > 0 && normalizedBarcode === debouncedBarcode && barcodeCheckQ.data === true;
 
   const step1Ready =
     normalizedSku.length >= 1 &&
     normalizedSku.length <= 40 &&
-    !skuPending &&
-    !skuTaken &&
     normalizedBarcode.length >= 1 &&
     normalizedBarcode.length <= 64 &&
     !barcodePending &&
@@ -285,7 +269,6 @@ export function UploadPage() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['designs'] }),
         qc.invalidateQueries({ queryKey: ['dashboard'] }),
-        qc.invalidateQueries({ queryKey: ['sku-exists'] }),
         qc.invalidateQueries({ queryKey: ['barcode-exists'] }),
       ]);
 
@@ -447,35 +430,14 @@ export function UploadPage() {
                 </Field>
               )}
 
-              <Field
-                label="SKU"
-                required
-                error={
-                  skuTaken
-                    ? 'This SKU already exists in Design Book.'
-                    : skuCheckQ.isError
-                      ? 'Could not verify SKU uniqueness. Check connection.'
-                      : errors.sku?.message
-                }
-                hint={
-                  skuPending ? (
-                    <span className="inline-flex items-center gap-1.5 text-ink-soft">
-                      <Loader2 className="size-3.5 animate-spin text-teal-600" /> Checking SKU…
-                    </span>
-                  ) : normalizedSku && !skuTaken && skuCheckQ.isSuccess ? (
-                    <span className="inline-flex items-center gap-1 text-ok">
-                      <Check className="size-3.5" /> SKU is unique
-                    </span>
-                  ) : undefined
-                }
-              >
-                  {(id, describedBy) => (
+              <Field label="SKU" required error={errors.sku?.message}>
+                {(id, describedBy) => (
                   <Input
                     id={id}
                     autoCapitalize="characters"
                     autoCorrect="off"
                     spellCheck={false}
-                    aria-invalid={Boolean(errors.sku || skuTaken)}
+                    aria-invalid={Boolean(errors.sku)}
                     aria-describedby={describedBy}
                     value={watchedSku}
                     onChange={(e) =>
