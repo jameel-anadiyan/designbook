@@ -16,7 +16,9 @@ Feature source of truth: [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md). Agent rules
 | 1 | Schema, RLS, all workflow RPCs, storage, seed, SQL tests (76 passing) | ✅ |
 | 2 | Passcode auth, lockout, forced change, admin users, profile, outlets, categories | ✅ |
 | 3 | 4-step Upload wizard: ZXing barcode scan, double MRP, 8-slot crop/WebP + TUS video | ✅ |
-| 4–9 | Grid & gallery views, holds/sold UI, transfers UI, HO tools, reports, PWA | ⏳ |
+| 4 | All Designs grid (1–4), URL filters, 6 gallery views, Design Detail + timeline | ✅ |
+| 5 | My Designs (Mine): Edit + double MRP & replace media, Mark/Unmark sold, Numbered Holds | ✅ |
+| 6–9 | Transfers UI, HO tools, reports, PWA | ⏳ |
 
 ## Run locally
 

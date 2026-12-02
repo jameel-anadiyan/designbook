@@ -13,6 +13,9 @@ const outlets = async () => ({ Component: (await import('@/features/admin/Outlet
 const categories = async () => ({ Component: (await import('@/features/admin/CategoriesPage')).CategoriesPage });
 const dashboard = async () => ({ Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage });
 const upload = async () => ({ Component: (await import('@/features/designs/UploadPage')).UploadPage });
+const allDesigns = async () => ({ Component: (await import('@/features/designs/AllDesignsPage')).AllDesignsPage });
+const myDesigns = async () => ({ Component: (await import('@/features/designs/MyDesignsPage')).MyDesignsPage });
+const designDetail = async () => ({ Component: (await import('@/features/designs/DesignDetailPage')).DesignDetailPage });
 
 const STAFF = ['super_admin', 'head_office'] as const;
 
@@ -34,8 +37,10 @@ export const router = createBrowserRouter([
               { index: true, element: <HomeRedirect /> },
               { path: '/profile', lazy: profile },
 
-              // Phase 4–5
-              { path: '/designs', element: <ComingSoon phase={4} title="All Designs" description="Every outlet's designs in a 1–4 tile grid with filters, lookbook, showcase, slideshow and compare views." /> },
+              // Phase 3–5
+              { path: '/designs', lazy: allDesigns },
+              { path: '/designs/:id', lazy: designDetail },
+              { path: '/my-designs', lazy: myDesigns },
               { path: '/upload', lazy: upload },
               { path: '/notifications', element: <ComingSoon phase={9} title="Notifications" description="Requests, decisions, dispatches, image corrections and holds expiring — live." /> },
               { path: '/reports', element: <ComingSoon phase={8} title="Reports" description="Age, holds, rejections, transfers, sold, image clarity and stock summary — with Excel export." /> },
@@ -43,7 +48,6 @@ export const router = createBrowserRouter([
               {
                 element: <RequireRole roles={['shop_user']} />,
                 children: [
-                  { path: '/my-designs', element: <ComingSoon phase={5} title="My Designs" description="Your outlet's pieces: edit, mark sold with invoice, numbered holds, fix images." /> },
                   { path: '/requests', element: <ComingSoon phase={6} title="Requests" description="Incoming and outgoing transfer requests with their live status." /> },
                 ],
               },

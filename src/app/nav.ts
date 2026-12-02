@@ -39,7 +39,7 @@ const STAFF: AppRole[] = ['super_admin', 'head_office'];
 export const NAV: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard, roles: STAFF, tab: { super_admin: 1, head_office: 1 } },
   { to: '/designs', label: 'All Designs', short: 'Designs', icon: Gem, roles: ALL, tab: { shop_user: 1, super_admin: 2, head_office: 2 } },
-  { to: '/my-designs', label: 'My Designs', short: 'Mine', icon: Store, roles: ['shop_user'], tab: { shop_user: 2 } },
+  { to: '/my-designs', label: 'My Designs', short: 'Mine', icon: Store, roles: ALL, tab: { shop_user: 2 } },
   { to: '/upload', label: 'Upload', icon: Upload, roles: ALL },
   { to: '/requests', label: 'Requests', icon: ArrowLeftRight, roles: ['shop_user'], tab: { shop_user: 3 } },
   { to: '/transfers', label: 'Transfers', icon: Truck, roles: STAFF, tab: { super_admin: 3, head_office: 3 } },
