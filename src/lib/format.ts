@@ -39,6 +39,15 @@ export const ROLE_LABEL = {
   shop_user: 'Shop User',
 } as const;
 
+export const STATUS_LABEL: Record<string, string> = {
+  available: 'Available',
+  on_hold: 'On hold',
+  requested: 'Requested',
+  in_transfer: 'In transfer',
+  sold: 'Sold',
+  deleted: 'Deleted',
+};
+
 export function initials(name?: string | null): string {
   if (!name) return '?';
   const parts = name.trim().split(/\s+/);

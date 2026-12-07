@@ -1,8 +1,24 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Gem, Hourglass, ImageOff, PauseCircle, ReceiptIndianRupee, Truck, Upload, Users, Warehouse } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  FileDown,
+  Gem,
+  Hourglass,
+  ImageOff,
+  Maximize2,
+  Minimize2,
+  PauseCircle,
+  ReceiptIndianRupee,
+  Truck,
+  Upload,
+  Users,
+  Warehouse,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader, StatCard } from '@/components/ui/misc';
+import { useAppLayout } from '@/app/layout-context';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/auth-context';
 
@@ -37,6 +53,7 @@ function useDashboardCounts() {
 
 export function DashboardPage() {
   const { profile } = useAuth();
+  const { fullScreen, toggleFullScreen } = useAppLayout();
   const { data, isLoading } = useDashboardCounts();
   const v = (n?: number) => (isLoading ? '–' : (n ?? 0).toLocaleString('en-IN'));
   const hour = new Date().getHours();
@@ -49,9 +66,33 @@ export function DashboardPage() {
         title={`${greet}, ${profile?.full_name?.split(' ')[0] ?? ''}`}
         description="A live view of stock across every outlet."
         actions={
-          <Button asChild variant="secondary">
-            <Link to="/designs">Browse designs <ArrowRight /></Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              id="dashboard-fullscreen-btn"
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={toggleFullScreen}
+            >
+              {fullScreen ? <Minimize2 /> : <Maximize2 />}
+              {fullScreen ? 'Exit full screen' : 'Full screen'}
+            </Button>
+            <Button id="dashboard-create-pdf-btn" asChild variant="secondary" size="sm">
+              <Link to="/create-pdf">
+                <FileDown /> Create PDF
+              </Link>
+            </Button>
+            <Button id="dashboard-reports-btn" asChild variant="secondary" size="sm">
+              <Link to="/reports">
+                <BarChart3 /> Shop report
+              </Link>
+            </Button>
+            <Button id="dashboard-browse-btn" asChild size="sm">
+              <Link to="/designs">
+                Browse designs <ArrowRight />
+              </Link>
+            </Button>
+          </div>
         }
       />
 

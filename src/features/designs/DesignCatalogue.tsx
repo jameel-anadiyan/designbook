@@ -4,6 +4,7 @@ import {
   BookOpen,
   Columns2,
   Eye,
+  FileDown,
   Gem,
   Grid2x2,
   Grid3x3,
@@ -11,6 +12,8 @@ import {
   LayoutGrid,
   LayoutList,
   Loader2,
+  Maximize2,
+  Minimize2,
   Play,
   SlidersHorizontal,
   Square,
@@ -19,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge, EmptyState, Skeleton } from '@/components/ui/misc';
+import { useAppLayout } from '@/app/layout-context';
 import { useAuth } from '@/features/auth/auth-context';
 import { cn } from '@/lib/utils';
 import {
@@ -74,6 +78,7 @@ export function DesignCatalogue({
   ownerMode?: boolean;
 }) {
   const { profile } = useAuth();
+  const { fullScreen, toggleFullScreen } = useAppLayout();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseDesignFilters(searchParams), [searchParams]);
 
@@ -165,6 +170,20 @@ export function DesignCatalogue({
   const filterBadgeCount = activeFilterCount(filters, Boolean(fixedOutletId));
   const isStaff = profile?.role === 'super_admin' || profile?.role === 'head_office';
   const myOutletId = profile?.outlet_id ?? null;
+
+  const createPdfHref = useMemo(() => {
+    const effectiveFilters: DesignFilters =
+      fixedOutletId && filters.outlets.length === 0
+        ? { ...filters, outlets: [fixedOutletId] }
+        : filters;
+    const sp = serializeDesignFilters(effectiveFilters);
+    sp.delete('view');
+    if (shortlistOnly && shortlist.count > 0) {
+      sp.set('source', 'shortlist');
+    }
+    const qs = sp.toString();
+    return qs ? `/create-pdf?${qs}` : '/create-pdf';
+  }, [filters, fixedOutletId, shortlistOnly, shortlist.count]);
 
   const actionCallbacks: DesignActionCallbacks = {
     onEdit: setEditing,
@@ -377,6 +396,29 @@ export function DesignCatalogue({
                 ))}
               </div>
             )}
+
+            <Button
+              id="catalogue-create-pdf-btn"
+              asChild
+              variant="secondary"
+              size="sm"
+            >
+              <Link to={createPdfHref}>
+                <FileDown /> <span className="hidden sm:inline">Create PDF</span>
+              </Link>
+            </Button>
+
+            <Button
+              id="catalogue-fullscreen-btn"
+              type="button"
+              variant={fullScreen ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={toggleFullScreen}
+              title={fullScreen ? 'Exit full screen' : 'Full screen view'}
+            >
+              {fullScreen ? <Minimize2 /> : <Maximize2 />}
+              <span className="hidden md:inline">{fullScreen ? 'Exit full' : 'Full screen'}</span>
+            </Button>
 
             {displayed.length > 0 && (
               <>

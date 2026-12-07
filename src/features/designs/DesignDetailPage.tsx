@@ -10,10 +10,12 @@ import {
   Clock,
   Expand,
   Eye,
+  FileDown,
   FileText,
   Heart,
   History,
   ImageOff,
+  Loader2,
   PauseCircle,
   Pencil,
   PlayCircle,
@@ -43,6 +45,7 @@ import {
 import { useShortlist } from './shortlist';
 import { StatusBadges } from './DesignTile';
 import { CustomerShowcaseModal } from './GalleryViews';
+import { generateCataloguePdf } from '@/features/pdf/pdfGenerator';
 import {
   EditDesignDialog,
   MarkSoldDialog,
@@ -175,6 +178,7 @@ export function DesignDetailPage() {
   const [voteOpen, setVoteOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [withdrawingVote, setWithdrawingVote] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   if (detailQ.isLoading) {
     return (
@@ -243,6 +247,27 @@ export function DesignDetailPage() {
     }
   };
 
+  const handleDownloadPdf = async () => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await generateCataloguePdf({
+        designs: [design],
+        title: design.sku ? `${design.sku} · SWA Diamonds` : 'SWA Diamonds Design',
+        showMrp: true,
+        showOutlet: true,
+        showMetalCategory: true,
+        showBarcode: true,
+        showNotes: true,
+      });
+      toast.success('Design PDF downloaded');
+    } catch (e) {
+      toast.error('Could not create PDF', { description: errorMessage(e) });
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   const thumbMapForShowcase: Record<string, string> = {};
   if (design.thumb_path && mediaUrls[design.thumb_path]) {
     thumbMapForShowcase[design.thumb_path] = mediaUrls[design.thumb_path];
@@ -275,6 +300,18 @@ export function DesignDetailPage() {
             <Heart className={cn('size-4', shortlist.has(design.id) && 'fill-current')} />
             {shortlist.has(design.id) ? 'Shortlisted' : 'Shortlist'}
           </button>
+
+          <Button
+            id="detail-download-pdf-btn"
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={exportingPdf}
+            onClick={() => void handleDownloadPdf()}
+          >
+            {exportingPdf ? <Loader2 className="animate-spin" /> : <FileDown />}
+            {exportingPdf ? 'Creating PDF…' : 'Create PDF'}
+          </Button>
 
           <Button id="detail-show-customer-btn" type="button" size="sm" onClick={() => setShowcaseOpen(true)}>
             <Eye /> Show to customer

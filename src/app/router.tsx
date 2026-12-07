@@ -17,6 +17,8 @@ const allDesigns = async () => ({ Component: (await import('@/features/designs/A
 const myDesigns = async () => ({ Component: (await import('@/features/designs/MyDesignsPage')).MyDesignsPage });
 const designDetail = async () => ({ Component: (await import('@/features/designs/DesignDetailPage')).DesignDetailPage });
 const deletedDesigns = async () => ({ Component: (await import('@/features/admin/DeletedDesignsPage')).DeletedDesignsPage });
+const createPdf = async () => ({ Component: (await import('@/features/pdf/CreatePdfPage')).CreatePdfPage });
+const reports = async () => ({ Component: (await import('@/features/reports/ReportsPage')).ReportsPage });
 
 const STAFF = ['super_admin', 'head_office'] as const;
 
@@ -42,9 +44,10 @@ export const router = createBrowserRouter([
               { path: '/designs', lazy: allDesigns },
               { path: '/designs/:id', lazy: designDetail },
               { path: '/my-designs', lazy: myDesigns },
+              { path: '/create-pdf', lazy: createPdf },
               { path: '/upload', lazy: upload },
               { path: '/notifications', element: <ComingSoon phase={9} title="Notifications" description="Requests, decisions, dispatches, image corrections and holds expiring — live." /> },
-              { path: '/reports', element: <ComingSoon phase={8} title="Reports" description="Age, holds, rejections, transfers, sold, image clarity and stock summary — with Excel export." /> },
+              { path: '/reports', lazy: reports },
 
               {
                 element: <RequireRole roles={['shop_user']} />,
