@@ -46,6 +46,7 @@ import { useShortlist } from './shortlist';
 import { StatusBadges } from './DesignTile';
 import { CustomerShowcaseModal } from './GalleryViews';
 import { generateCataloguePdf } from '@/features/pdf/pdfGenerator';
+import { HoRelocateDialog } from '@/features/transfers/TransferDialogs';
 import {
   EditDesignDialog,
   MarkSoldDialog,
@@ -177,6 +178,7 @@ export function DesignDetailPage() {
   const [requestOpen, setRequestOpen] = useState(false);
   const [voteOpen, setVoteOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [relocateOpen, setRelocateOpen] = useState(false);
   const [withdrawingVote, setWithdrawingVote] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
 
@@ -550,6 +552,11 @@ export function DesignDetailPage() {
                     <RotateCcw /> Unmark sold
                   </Button>
                 )}
+                {isStaff && design.status !== 'sold' && design.status !== 'in_transfer' && (
+                  <Button id="detail-relocate-btn" type="button" variant="secondary" onClick={() => setRelocateOpen(true)}>
+                    <Building2 /> Relocate
+                  </Button>
+                )}
                 {isStaff && (
                   <Button id="detail-delete-btn" type="button" variant="danger" onClick={() => setDeleteOpen(true)}>
                     <Trash2 /> Delete design
@@ -687,6 +694,16 @@ export function DesignDetailPage() {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         onDeleted={() => navigate('/designs', { replace: true })}
+      />
+      <HoRelocateDialog
+        open={relocateOpen}
+        onOpenChange={setRelocateOpen}
+        presetDesign={{
+          id: design.id,
+          sku: design.sku,
+          current_outlet_id: design.current_outlet_id,
+          outlet_name: design.outlet_name,
+        }}
       />
     </div>
   );

@@ -77,6 +77,7 @@ function OutletDialog({ outlet, onClose }: { outlet: Outlet | null; onClose: () 
       toast.success(outlet ? 'Outlet updated' : 'Outlet created');
       qc.invalidateQueries({ queryKey: ['outlets'] });
       qc.invalidateQueries({ queryKey: ['outlet'] });
+      qc.invalidateQueries({ queryKey: ['reports'] });
       onClose();
     } catch (e) {
       toast.error(errorMessage(e));

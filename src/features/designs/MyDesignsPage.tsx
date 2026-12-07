@@ -4,7 +4,7 @@ import { Building2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/input';
 import { Badge, PageHeader } from '@/components/ui/misc';
-import { useOutlets } from '@/features/admin/queries';
+import { useActiveOutlets } from '@/features/admin/queries';
 import { useAuth } from '@/features/auth/auth-context';
 import { cn } from '@/lib/utils';
 import { DesignCatalogue } from './DesignCatalogue';
@@ -20,7 +20,7 @@ const QUICK_TABS: { status: StatusFilter; label: string }[] = [
 
 export function MyDesignsPage() {
   const { profile, outlet: myOutlet } = useAuth();
-  const outletsQ = useOutlets();
+  const outletsQ = useActiveOutlets();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const isStaff = profile?.role === 'super_admin' || profile?.role === 'head_office';

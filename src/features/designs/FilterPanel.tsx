@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/dialog';
 import { BarcodeScannerDialog } from '@/components/barcode/BarcodeScannerDialog';
-import { useCategories, useOutlets } from '@/features/admin/queries';
+import { useActiveOutlets, useCategories } from '@/features/admin/queries';
 import { cn } from '@/lib/utils';
 import {
   DEFAULT_FILTERS,
@@ -46,7 +46,7 @@ export function FilterControls({
   idPrefix?: string;
 }) {
   const categoriesQ = useCategories();
-  const outletsQ = useOutlets();
+  const outletsQ = useActiveOutlets();
   const [scannerOpen, setScannerOpen] = useState(false);
 
   const categories = (categoriesQ.data ?? []).filter((c) => c.active);

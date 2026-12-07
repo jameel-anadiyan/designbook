@@ -34,7 +34,7 @@ import {
   type MediaKind,
   type UploadedMedia,
 } from '@/components/media/types';
-import { useCategories, useOutlets } from '@/features/admin/queries';
+import { useActiveOutlets, useCategories } from '@/features/admin/queries';
 import { useAuth } from '@/features/auth/auth-context';
 import { formatINR } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -94,7 +94,7 @@ export function UploadPage() {
   const { profile, outlet: myOutlet } = useAuth();
   const qc = useQueryClient();
   const categoriesQ = useCategories();
-  const outletsQ = useOutlets();
+  const outletsQ = useActiveOutlets();
 
   const isStaff = profile?.role === 'super_admin' || profile?.role === 'head_office';
 

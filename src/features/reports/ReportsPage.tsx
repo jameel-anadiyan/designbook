@@ -21,13 +21,21 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Badge, EmptyState, PageHeader, Skeleton, StatCard } from '@/components/ui/misc';
-import { useCategories, useOutlets } from '@/features/admin/queries';
+import { useActiveOutlets, useCategories } from '@/features/admin/queries';
 import { METAL_TYPES } from '@/features/designs/queries';
 import { useAppLayout } from '@/app/layout-context';
 import { formatINR } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
-import { errorMessage } from '@/lib/utils';
+import { cn, errorMessage } from '@/lib/utils';
 import { generateShopReportPdf, type ShopReportRow } from '@/features/pdf/pdfGenerator';
+import {
+  ActiveHoldsReportTab,
+  AgeAnalysisReportTab,
+  SoldDesignsReportTab,
+  TransfersReportTab,
+} from './ExtraReportTabs';
+
+type ReportTab = 'shops' | 'age' | 'holds' | 'transfers' | 'sold';
 
 type DesignSummaryRow = {
   id: string;
@@ -118,7 +126,7 @@ function downloadCsv(rows: ShopReportRow[], filename: string) {
 
 export function ReportsPage() {
   const { fullScreen, toggleFullScreen } = useAppLayout();
-  const outletsQ = useOutlets();
+  const outletsQ = useActiveOutlets();
   const categoriesQ = useCategories();
   const designsQ = useQuery({
     queryKey: ['reports', 'shop-design-counts'],
@@ -126,6 +134,7 @@ export function ReportsPage() {
     queryFn: fetchAllDesignSummaries,
   });
 
+  const [reportTab, setReportTab] = useState<ReportTab>('shops');
   const [shopSearch, setShopSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [metalFilter, setMetalFilter] = useState('');
@@ -160,7 +169,7 @@ export function ReportsPage() {
     const q = shopSearch.trim().toLowerCase();
 
     const mapped: ShopReportRow[] = outlets
-      .filter((o) => o.active || (byOutlet.get(o.id)?.length ?? 0) > 0)
+      .filter((o) => o.active)
       .filter((o) => {
         if (!q) return true;
         return o.name.toLowerCase().includes(q) || o.code.toLowerCase().includes(q);
@@ -377,7 +386,50 @@ export function ReportsPage() {
         />
       </div>
 
-      {/* Filters Bar */}
+      {/* Report Tabs */}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Report sections">
+        {(
+          [
+            { key: 'shops', label: 'Shops & Design Count' },
+            { key: 'age', label: 'Age Analysis' },
+            { key: 'holds', label: 'Active Holds' },
+            { key: 'transfers', label: 'Transfers' },
+            { key: 'sold', label: 'Sold Designs' },
+          ] as const
+        ).map((t) => {
+          const active = reportTab === t.key;
+          return (
+            <button
+              key={t.key}
+              id={`report-tab-${t.key}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setReportTab(t.key)}
+              className={cn(
+                'h-9 rounded-full border px-4 text-xs font-medium transition',
+                active
+                  ? 'border-teal-600 bg-teal-600 text-white shadow-soft'
+                  : 'border-line bg-white text-teal-800 hover:bg-teal-50',
+              )}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {reportTab === 'age' ? (
+        <AgeAnalysisReportTab />
+      ) : reportTab === 'holds' ? (
+        <ActiveHoldsReportTab />
+      ) : reportTab === 'transfers' ? (
+        <TransfersReportTab />
+      ) : reportTab === 'sold' ? (
+        <SoldDesignsReportTab />
+      ) : (
+        <>
+          {/* Filters Bar */}
       <div className="card p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -550,7 +602,6 @@ export function ReportsPage() {
                               <span className="flex items-center gap-2 font-semibold text-teal-800">
                                 {r.outletName}
                                 {r.isHeadOffice && <Badge tone="teal">Head Office</Badge>}
-                                {!r.active && <Badge tone="sold">Inactive</Badge>}
                               </span>
                               <span className="block text-xs text-ink-faint">{r.outletCode}</span>
                             </span>
@@ -671,6 +722,8 @@ export function ReportsPage() {
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

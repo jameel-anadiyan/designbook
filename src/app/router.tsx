@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { AppShell } from './AppShell';
 import { HomeRedirect, PublicOnly, RequireAuth, RequireRole } from './guards';
-import { ComingSoon, NotFound } from './placeholders';
+import { NotFound } from './placeholders';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ChangePasscodePage } from '@/features/auth/ChangePasscodePage';
 import { RouteError } from './RouteError';
@@ -19,6 +19,16 @@ const designDetail = async () => ({ Component: (await import('@/features/designs
 const deletedDesigns = async () => ({ Component: (await import('@/features/admin/DeletedDesignsPage')).DeletedDesignsPage });
 const createPdf = async () => ({ Component: (await import('@/features/pdf/CreatePdfPage')).CreatePdfPage });
 const reports = async () => ({ Component: (await import('@/features/reports/ReportsPage')).ReportsPage });
+const requests = async () => ({ Component: (await import('@/features/transfers/RequestsPage')).RequestsPage });
+const transfers = async () => ({ Component: (await import('@/features/transfers/TransfersPage')).TransfersPage });
+const imageCorrections = async () => ({
+  Component: (await import('@/features/corrections/ImageCorrectionsPage')).ImageCorrectionsPage,
+});
+const notifications = async () => ({
+  Component: (await import('@/features/notifications/NotificationsPage')).NotificationsPage,
+});
+const settings = async () => ({ Component: (await import('@/features/admin/SettingsPage')).SettingsPage });
+const auditLog = async () => ({ Component: (await import('@/features/admin/AuditLogPage')).AuditLogPage });
 
 const STAFF = ['super_admin', 'head_office'] as const;
 
@@ -40,37 +50,40 @@ export const router = createBrowserRouter([
               { index: true, element: <HomeRedirect /> },
               { path: '/profile', lazy: profile },
 
-              // Phase 3–5
+              // Core catalogue & shared modules (all signed-in roles)
               { path: '/designs', lazy: allDesigns },
               { path: '/designs/:id', lazy: designDetail },
               { path: '/my-designs', lazy: myDesigns },
               { path: '/create-pdf', lazy: createPdf },
               { path: '/upload', lazy: upload },
-              { path: '/notifications', element: <ComingSoon phase={9} title="Notifications" description="Requests, decisions, dispatches, image corrections and holds expiring — live." /> },
+              { path: '/notifications', lazy: notifications },
               { path: '/reports', lazy: reports },
 
+              // Shop user transfers
               {
                 element: <RequireRole roles={['shop_user']} />,
-                children: [
-                  { path: '/requests', element: <ComingSoon phase={6} title="Requests" description="Incoming and outgoing transfer requests with their live status." /> },
-                ],
+                children: [{ path: '/requests', lazy: requests }],
               },
+
+              // Head Office & Super Admin operations
               {
                 element: <RequireRole roles={[...STAFF]} />,
                 children: [
                   { path: '/dashboard', lazy: dashboard },
-                  { path: '/transfers', element: <ComingSoon phase={6} title="Transfers inbox" description="Sent to HO · At HO · In transit — receive, forward to requester or return to origin." /> },
-                  { path: '/image-corrections', element: <ComingSoon phase={7} title="Image corrections" description="Open and resolved correction requests, plus every design with image-not-clear votes." /> },
+                  { path: '/transfers', lazy: transfers },
+                  { path: '/image-corrections', lazy: imageCorrections },
                   { path: '/admin/categories', lazy: categories },
                 ],
               },
+
+              // Super Admin management
               {
                 element: <RequireRole roles={['super_admin']} />,
                 children: [
                   { path: '/admin/users', lazy: users },
                   { path: '/admin/outlets', lazy: outlets },
-                  { path: '/admin/settings', element: <ComingSoon phase={7} title="Settings" description="Age-band thresholds and other business settings." /> },
-                  { path: '/admin/audit', element: <ComingSoon phase={8} title="Audit log" description="Every status change across all outlets, from design_events." /> },
+                  { path: '/admin/settings', lazy: settings },
+                  { path: '/admin/audit', lazy: auditLog },
                   { path: '/admin/deleted', lazy: deletedDesigns },
                 ],
               },

@@ -22,7 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Badge, EmptyState, PageHeader, Skeleton } from '@/components/ui/misc';
-import { useCategories, useOutlets } from '@/features/admin/queries';
+import { useActiveOutlets, useCategories } from '@/features/admin/queries';
 import {
   DEFAULT_FILTERS,
   getDesignMetal,
@@ -153,7 +153,7 @@ export function CreatePdfPage() {
   const [searchParams] = useSearchParams();
   const { fullScreen, toggleFullScreen } = useAppLayout();
   const shortlist = useShortlist();
-  const outletsQ = useOutlets();
+  const outletsQ = useActiveOutlets();
   const categoriesQ = useCategories();
 
   const [filters, setFilters] = useState<DesignFilters>(() => {
